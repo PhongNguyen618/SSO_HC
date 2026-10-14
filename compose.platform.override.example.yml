@@ -1,0 +1,11 @@
+# Review service name/network alias before use.
+services:
+  web:
+    networks:
+      sso-platform:
+        aliases:
+          - sso-hc
+networks:
+  sso-platform:
+    external: true
+    name: sso-platform

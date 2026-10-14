@@ -7520,6 +7520,33 @@ def admin_delete_support(ticket_id: int, request: Request, db: Session = Depends
         db.rollback()
         return JSONResponse(status_code=500, content={"error": f"Lỗi khi xóa: {str(e)}"})
 
+# SSO-PLATFORM-STANDARDIZER-START
+# Managed by SSO Platform. Keep business logic outside this block.
+_SSO_PLATFORM_DEPENDENCIES = []
+
+def _sso_platform_dependency_rows():
+    import os as _os
+    return [{**d, "configured": bool(d.get("base_url_env") and _os.getenv(d["base_url_env"]))} for d in _SSO_PLATFORM_DEPENDENCIES]
+
+@app.get("/healthz")
+def _sso_platform_healthz():
+    return {"status": "ok", "service": "sso-hc"}
+
+@app.get("/readyz")
+def _sso_platform_readyz():
+    rows = _sso_platform_dependency_rows()
+    missing = [d for d in rows if d.get("required") and not d.get("configured")]
+    if missing:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=503, content={"status": "not_ready", "service": "sso-hc", "dependencies": rows})
+    return {"status": "ready", "service": "sso-hc", "dependencies": rows}
+
+@app.get("/api/platform/v1/dependencies")
+def _sso_platform_dependencies():
+    rows = _sso_platform_dependency_rows()
+    ok = all((not d.get("required")) or d.get("configured") for d in rows)
+    return {"status": "ok" if ok else "degraded", "dependencies": rows}
+# SSO-PLATFORM-STANDARDIZER-END
 
 if __name__ == "__main__":
     import uvicorn

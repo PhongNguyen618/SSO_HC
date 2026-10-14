@@ -3,7 +3,7 @@ services:
     build: .
     image: sso_hc_web:latest
     ports:
-      - "8000:8000"
+      - "8082:8000"
 
     # Tải toàn bộ biến từ file .env vào container
     # Các biến: STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET,

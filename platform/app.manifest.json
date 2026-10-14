@@ -1,0 +1,28 @@
+{
+  "schema": "sso-platform.app/v2",
+  "id": "sso-hc",
+  "name": "SSO HC",
+  "version": "legacy-route.1",
+  "description": "SSO HC sport app; public domain is owned by SSO Platform.",
+  "enabled": false,
+  "compliance_mode": "platform",
+  "visibility": "public",
+  "public_host": "ssohc.ppt-sso.com",
+  "upstream": "http://127.0.0.1:8082",
+  "health_url": "http://127.0.0.1:8082/healthz",
+  "readiness_url": "http://127.0.0.1:8082/readyz",
+  "diagnostics_url": "http://127.0.0.1:8082/api/platform/v1/dependencies",
+  "openapi_url": "http://127.0.0.1:8082/openapi.json",
+  "websocket": true,
+  "order": 84,
+  "ai": {
+    "read_first": [
+      "AGENTS.md",
+      "ARCHITECTURE_CONTRACT.md",
+      "PLATFORM_INTEGRATION.md"
+    ],
+    "integration_doc": "PLATFORM_INTEGRATION.md"
+  },
+  "provides": [],
+  "consumes": []
+}

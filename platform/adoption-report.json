@@ -1,0 +1,153 @@
+{
+  "schema": "sso-platform.adoption-report/v1",
+  "project_root": "D:\\PHONGNT\\SSO_HC",
+  "app_id": "sso-hc",
+  "name": "SSO HC",
+  "compliance_level": "LEGACY",
+  "platform_ready": false,
+  "integration_ready": false,
+  "score": 80,
+  "frameworks": [
+    "fastapi"
+  ],
+  "ports": [
+    15,
+    8000,
+    8099
+  ],
+  "compose_service_candidate": "web",
+  "docs": {
+    "AGENTS.md": "present",
+    "ARCHITECTURE_CONTRACT.md": "draft",
+    "PLATFORM_INTEGRATION.md": "draft"
+  },
+  "endpoints": {
+    "health_detected": true,
+    "readiness_detected": true,
+    "diagnostics_detected": true,
+    "openapi_detected": false,
+    "versioned_routes": [],
+    "route_count": 76
+  },
+  "env_variable_names": [
+    "APP_URL",
+    "DATABASE_URL",
+    "DEFAULT_ADMIN_PASSWORD",
+    "DEFAULT_ADMIN_USER",
+    "PASSWORD_ITERATIONS",
+    "STRAVA_CLIENT_ID",
+    "STRAVA_CLIENT_SECRET",
+    "STRAVA_CLUB_ID",
+    "STRAVA_WEBHOOK_SUBSCRIPTION_ID",
+    "STRAVA_WEBHOOK_VERIFY_TOKEN"
+  ],
+  "dependency_suggestions": [],
+  "source_manifest": {
+    "schema": "sso-platform.app/v2",
+    "id": "sso-hc",
+    "name": "SSO HC",
+    "version": "legacy-route.1",
+    "description": "SSO HC sport app; public domain is owned by SSO Platform.",
+    "enabled": false,
+    "compliance_mode": "platform",
+    "visibility": "public",
+    "public_host": "ssohc.ppt-sso.com",
+    "upstream": "http://127.0.0.1:8082",
+    "health_url": "http://127.0.0.1:8082/healthz",
+    "readiness_url": "http://127.0.0.1:8082/readyz",
+    "diagnostics_url": "http://127.0.0.1:8082/api/platform/v1/dependencies",
+    "openapi_url": "http://127.0.0.1:8082/openapi.json",
+    "websocket": true,
+    "order": 84,
+    "ai": {
+      "read_first": [
+        "AGENTS.md",
+        "ARCHITECTURE_CONTRACT.md",
+        "PLATFORM_INTEGRATION.md"
+      ],
+      "integration_doc": "PLATFORM_INTEGRATION.md"
+    },
+    "provides": [],
+    "consumes": []
+  },
+  "checks": [
+    {
+      "id": "agents",
+      "status": "PASS",
+      "message": "present"
+    },
+    {
+      "id": "architecture",
+      "status": "WARN",
+      "message": "draft"
+    },
+    {
+      "id": "platform_integration",
+      "status": "WARN",
+      "message": "draft"
+    },
+    {
+      "id": "health",
+      "status": "PASS",
+      "message": "detected"
+    },
+    {
+      "id": "readiness",
+      "status": "PASS",
+      "message": "detected"
+    },
+    {
+      "id": "source_manifest",
+      "status": "PASS",
+      "message": "platform/app.manifest.json"
+    },
+    {
+      "id": "contract",
+      "status": "PASS",
+      "message": "OpenAPI or explicit PLATFORM_INTEGRATION contract"
+    },
+    {
+      "id": "diagnostics",
+      "status": "PASS",
+      "message": "not required"
+    },
+    {
+      "id": "env_example",
+      "status": "PASS",
+      "message": "9 variable names"
+    },
+    {
+      "id": "container",
+      "status": "PASS",
+      "message": "compose/docker detected"
+    }
+  ],
+  "scan_policy": {
+    "actual_env_files_read": false,
+    "secret_values_read": false,
+    "skipped_dirs": [
+      ".git",
+      ".idea",
+      ".next",
+      ".nuxt",
+      ".pytest_cache",
+      ".venv",
+      ".vscode",
+      "__pycache__",
+      "build",
+      "cache",
+      "coverage",
+      "data",
+      "database",
+      "databases",
+      "dist",
+      "log",
+      "logs",
+      "node_modules",
+      "runtime",
+      "venv",
+      "volumes"
+    ],
+    "max_files": 4000
+  }
+}
