@@ -98,6 +98,12 @@ class ArchivedEvent(Base):
     video_url = Column(String, nullable=True)
     summary_text = Column(String)
     gallery_images = Column(String, nullable=True) # Danh sách ảnh ngăn cách bởi dấu phẩy
+    source_event_id = Column(Integer, nullable=True)
+    period_type = Column(String, nullable=True)   # month | quarter | year | full_event | custom
+    period_label = Column(String, nullable=True)  # e.g. "Quý 4/2026"
+    period_start = Column(String, nullable=True)  # YYYY-MM-DD
+    period_end = Column(String, nullable=True)    # YYYY-MM-DD
+    snapshot_json = Column(String, nullable=True) # JSON snapshot phục vụ slide trình chiếu
 
 class CompetitionEvent(Base):
     __tablename__ = "competition_events"
@@ -489,6 +495,26 @@ def init_db(excel_filepath: str = "TDTT_SSO.xlsx"):
         with engine.connect() as conn:
             conn.execute(text("ALTER TABLE competition_events ADD COLUMN max_rest_ratio FLOAT DEFAULT 1.0"))
             conn.commit()
+
+    # Migration bổ sung cho bảng archived_events (tổng kết định kỳ & snapshot slide)
+    with engine.connect() as conn:
+        arch_cols_result = conn.execute(text("PRAGMA table_info(archived_events)"))
+        arch_columns = [row[1] for row in arch_cols_result.fetchall()]
+
+    archived_migrations = [
+        ("source_event_id", "INTEGER"),
+        ("period_type", "VARCHAR"),
+        ("period_label", "VARCHAR"),
+        ("period_start", "VARCHAR"),
+        ("period_end", "VARCHAR"),
+        ("snapshot_json", "TEXT"),
+    ]
+    for col_name, col_type in archived_migrations:
+        if col_name not in arch_columns:
+            print(f"Database Migration: Adding {col_name} column to archived_events...")
+            with engine.connect() as conn:
+                conn.execute(text(f"ALTER TABLE archived_events ADD COLUMN {col_name} {col_type}"))
+                conn.commit()
 
     # Phục hồi các giải đấu đang bị giới hạn về 4 môn mặc định hoặc NULL/rỗng trở lại thành 'All' để tính calo cho tất cả các môn như ban đầu
     with engine.connect() as conn:

@@ -26,6 +26,13 @@ from backend.database import SessionLocal, engine, init_db, get_db, Config, Athl
 from backend.calculations import get_award_info, get_multiplier_for_date, check_suspicious_activity
 from backend.sync_engine import sync_club_activities, get_config_dict, update_config, link_unlinked_activities, import_excel_files, run_serialized_maintenance
 from backend.upload_utils import safe_remove_upload, save_optimized_image
+from backend.summary_analytics import (
+    build_event_summary_data,
+    compute_period_bounds,
+    normalize_youtube_embed_url,
+    parse_legacy_summary_text,
+    render_summary_text,
+)
 from backend.auth import (
     get_admin_session, COOKIE_NAME, verify_password, needs_password_rehash,
     ATHLETE_COOKIE_NAME, OAUTH_NONCE_COOKIE, create_athlete_session,
@@ -700,6 +707,9 @@ def run_background_sync():
         except Exception as e:
             print(f"Background Sync: Error during auto deduplication: {e}")
 
+    # Tự động tổng kết & tạo Slide lịch sử cho các giải đấu đã quá ngày kết thúc
+    run_auto_archive_ended_competitions()
+
 def run_auto_db_backup():
     """Tự động sao lưu SQLite nhất quán định kỳ hàng ngày, giữ tối đa 5 bản gần nhất."""
     print("Auto Backup: Starting database backup...")
@@ -757,6 +767,17 @@ def start_scheduler():
         "interval",
         hours=24,
         id="db_auto_backup_job",
+        replace_existing=True
+    )
+
+    # Đăng ký job kiểm tra và tự động tổng kết Slide cho các giải đã kết thúc mỗi 6 giờ
+    if scheduler.get_job("auto_archive_ended_competitions_job"):
+        scheduler.remove_job("auto_archive_ended_competitions_job")
+    scheduler.add_job(
+        run_auto_archive_ended_competitions,
+        "interval",
+        hours=6,
+        id="auto_archive_ended_competitions_job",
         replace_existing=True
     )
     
@@ -1270,7 +1291,10 @@ def index(
             "banner_image": ev.banner_image,
             "video_url": ev.video_url,
             "summary_text": ev.summary_text,
-            "gallery_images": ev.gallery_images
+            "gallery_images": ev.gallery_images,
+            "period_label": ev.period_label,
+            "period_start": ev.period_start,
+            "period_end": ev.period_end,
         }
         for ev in db_events
     ]
@@ -2275,6 +2299,40 @@ def athlete_self_unlink(
         
     return RedirectResponse(url=f"/profile/{athlete_id}", status_code=status.HTTP_303_SEE_OTHER)
 
+def _load_archived_event_slide_context(event: ArchivedEvent) -> dict:
+    """Load structured slide snapshot for an ArchivedEvent, falling back cleanly for legacy records."""
+    images = []
+    if event.gallery_images and event.gallery_images.strip():
+        images = [img.strip() for img in event.gallery_images.split(",") if img.strip()]
+
+    embed_url = normalize_youtube_embed_url(event.video_url)
+
+    slide_data = None
+    if getattr(event, "snapshot_json", None):
+        try:
+            parsed = json.loads(event.snapshot_json)
+            if isinstance(parsed, dict):
+                slide_data = parsed
+        except (ValueError, TypeError):
+            slide_data = None
+
+    if slide_data is None:
+        slide_data = parse_legacy_summary_text(
+            title=event.title or "Sự kiện lịch sử",
+            summary_text=event.summary_text or "",
+            period_label=getattr(event, "period_label", None),
+            period_start=getattr(event, "period_start", None),
+            period_end=getattr(event, "period_end", None),
+        )
+
+    return {
+        "event": event,
+        "images": images,
+        "embed_url": embed_url,
+        "slide_data": slide_data,
+    }
+
+
 @app.get("/event/{event_id}", response_class=HTMLResponse)
 def event_detail_page(request: Request, event_id: int, db: Session = Depends(get_db)):
     """Trang chi tiết sự kiện lịch sử (giải chạy cũ)."""
@@ -2282,32 +2340,9 @@ def event_detail_page(request: Request, event_id: int, db: Session = Depends(get
     event = db.query(ArchivedEvent).filter(ArchivedEvent.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Không tìm thấy sự kiện.")
-        
+
     configs = get_config_dict(db)
-    
-    # Phân tách album ảnh gallery
-    images = []
-    if event.gallery_images and event.gallery_images.strip():
-        images = [img.strip() for img in event.gallery_images.split(",") if img.strip()]
-        
-    # Chuẩn hóa link video Youtube sang embed url
-    embed_url = None
-    if event.video_url:
-        video_url = event.video_url.strip()
-        if "youtube.com/watch?v=" in video_url:
-            try:
-                video_id = video_url.split("v=")[1].split("&")[0]
-                embed_url = f"https://www.youtube.com/embed/{video_id}"
-            except Exception:
-                embed_url = video_url
-        elif "youtu.be/" in video_url:
-            try:
-                video_id = video_url.split("youtu.be/")[1].split("?")[0]
-                embed_url = f"https://www.youtube.com/embed/{video_id}"
-            except Exception:
-                embed_url = video_url
-        else:
-            embed_url = video_url
+    ctx = _load_archived_event_slide_context(event)
 
     return templates.TemplateResponse(
         request=request,
@@ -2315,10 +2350,61 @@ def event_detail_page(request: Request, event_id: int, db: Session = Depends(get
         context={
             "configs": configs,
             "event": event,
-            "images": images,
-            "embed_url": embed_url
+            "images": ctx["images"],
+            "embed_url": ctx["embed_url"],
         }
     )
+
+
+@app.get("/event/{event_id}/slides", response_class=HTMLResponse)
+def event_slides_page(request: Request, event_id: int, db: Session = Depends(get_db)):
+    """Trang trình chiếu Slide tổng kết toàn màn hình kiểu BallotVision."""
+    from backend.database import ArchivedEvent
+    event = db.query(ArchivedEvent).filter(ArchivedEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Không tìm thấy sự kiện.")
+
+    configs = get_config_dict(db)
+    ctx = _load_archived_event_slide_context(event)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="event_slides.html",
+        context={
+            "configs": configs,
+            "event": event,
+            "images": ctx["images"],
+            "embed_url": ctx["embed_url"],
+            "slide_data": ctx["slide_data"],
+        }
+    )
+
+
+@app.get("/api/event/{event_id}/slides-data")
+def api_event_slides_data(event_id: int, db: Session = Depends(get_db)):
+    """API JSON trả về dữ liệu trình chiếu slide của sự kiện lịch sử."""
+    from backend.database import ArchivedEvent
+    event = db.query(ArchivedEvent).filter(ArchivedEvent.id == event_id).first()
+    if not event:
+        return JSONResponse(status_code=404, content={"status": "error", "error": "Không tìm thấy sự kiện."})
+
+    ctx = _load_archived_event_slide_context(event)
+    return JSONResponse(content={
+        "status": "success",
+        "event": {
+            "id": event.id,
+            "title": event.title,
+            "banner_image": event.banner_image,
+            "video_url": event.video_url,
+            "period_type": getattr(event, "period_type", None),
+            "period_label": getattr(event, "period_label", None),
+            "period_start": getattr(event, "period_start", None),
+            "period_end": getattr(event, "period_end", None),
+        },
+        "images": ctx["images"],
+        "embed_url": ctx["embed_url"],
+        "slide_data": ctx["slide_data"],
+    })
 
 # --- ADMIN PANEL ROUTES ---
 
@@ -6597,6 +6683,130 @@ async def strava_webhook_event(request: Request):
         print(f"Strava Webhook: Error processing webhook event: {e}")
         return HTMLResponse(content="ERROR", status_code=500)
 
+_ALLOWED_EVENT_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".heif", ".jfif", ".svg", ".bmp"}
+
+
+async def _save_event_media_uploads(
+    banner_file: Optional[UploadFile],
+    gallery_files: Optional[list[UploadFile]],
+) -> tuple[str, str]:
+    import random
+
+    upload_dir = "static/uploads"
+    os.makedirs(upload_dir, exist_ok=True)
+
+    banner_path = ""
+    if banner_file and banner_file.filename:
+        ext = os.path.splitext(banner_file.filename)[1].lower()
+        if ext in _ALLOWED_EVENT_IMAGE_EXTS:
+            filename = f"event_banner_{int(time.time())}_{random.randint(100, 999)}{ext}"
+            file_path = os.path.join(upload_dir, filename)
+            content = await banner_file.read()
+            save_optimized_image(content, file_path)
+            banner_path = f"/static/uploads/{filename}"
+
+    gallery_paths = []
+    if gallery_files:
+        files_list = gallery_files if isinstance(gallery_files, list) else [gallery_files]
+        for idx, g_file in enumerate(files_list):
+            if g_file and g_file.filename:
+                ext = os.path.splitext(g_file.filename)[1].lower()
+                if ext in _ALLOWED_EVENT_IMAGE_EXTS:
+                    filename = f"event_gal_{int(time.time())}_{random.randint(100, 999)}_{idx}{ext}"
+                    file_path = os.path.join(upload_dir, filename)
+                    content = await g_file.read()
+                    save_optimized_image(content, file_path)
+                    gallery_paths.append(f"/static/uploads/{filename}")
+
+    return banner_path, ",".join(gallery_paths)
+
+
+@app.post("/admin/events/generate-periodic")
+async def admin_generate_periodic_event(
+    request: Request,
+    source_event_id: int = Form(...),
+    period_type: str = Form("quarter"),
+    year: Optional[int] = Form(None),
+    month: Optional[int] = Form(None),
+    quarter: Optional[int] = Form(None),
+    start_date: Optional[str] = Form(None),
+    end_date: Optional[str] = Form(None),
+    title: Optional[str] = Form(None),
+    video_url: Optional[str] = Form(None),
+    open_slides: Optional[str] = Form("0"),
+    banner_file: Optional[UploadFile] = File(None),
+    gallery_files: Optional[list[UploadFile]] = File(None),
+    db: Session = Depends(get_db),
+):
+    """Tạo một Sự kiện Lịch sử tổng kết theo Tháng / Quý / Năm / Khoảng ngày từ giải chạy mà không đóng giải nguồn."""
+    import urllib.parse
+
+    admin = get_admin_session(request, db)
+    if not admin:
+        return RedirectResponse("/admin?error=Chua dang nhap", status_code=303)
+
+    source_event = db.query(CompetitionEvent).filter(CompetitionEvent.id == source_event_id).first()
+    if not source_event:
+        msg = urllib.parse.quote("Không tìm thấy giải đấu nguồn.")
+        return RedirectResponse(f"/admin?error={msg}#tab-events", status_code=303)
+
+    try:
+        p_start, p_end, p_label = compute_period_bounds(
+            period_type=period_type,
+            year=year,
+            month=month,
+            quarter=quarter,
+            start_date=start_date,
+            end_date=end_date,
+            event=source_event,
+        )
+    except ValueError as val_err:
+        msg = urllib.parse.quote(str(val_err))
+        return RedirectResponse(f"/admin?error={msg}#tab-events", status_code=303)
+
+    try:
+        eff_title = (title or "").strip() or f"Tổng Kết {p_label} - {source_event.title}"
+        summary_data = build_event_summary_data(
+            db,
+            source_event,
+            start_date=p_start,
+            end_date=p_end,
+            period_type=(period_type or "quarter").strip().lower(),
+            period_label=p_label,
+            custom_title=eff_title,
+        )
+        summary_text = render_summary_text(summary_data)
+
+        uploaded_banner, gallery_str = await _save_event_media_uploads(banner_file, gallery_files)
+        final_banner = uploaded_banner or source_event.banner_image or "/branding/default_banner.jpg"
+
+        archived = ArchivedEvent(
+            title=eff_title,
+            banner_image=final_banner,
+            video_url=(video_url or "").strip() or None,
+            summary_text=summary_text,
+            gallery_images=gallery_str,
+            source_event_id=source_event.id,
+            period_type=(period_type or "quarter").strip().lower(),
+            period_label=p_label,
+            period_start=p_start,
+            period_end=p_end,
+            snapshot_json=json.dumps(summary_data, ensure_ascii=False),
+        )
+        db.add(archived)
+        db.commit()
+        db.refresh(archived)
+
+        if str(open_slides).strip() == "1":
+            return RedirectResponse(f"/event/{archived.id}/slides", status_code=303)
+        msg = urllib.parse.quote(f"Đã tạo tổng kết {p_label} thành công!")
+        return RedirectResponse(f"/admin?success={msg}#tab-events", status_code=303)
+    except Exception as exc:
+        db.rollback()
+        msg = urllib.parse.quote(f"Lỗi khi tạo tổng kết định kỳ: {exc}")
+        return RedirectResponse(f"/admin?error={msg}#tab-events", status_code=303)
+
+
 @app.post("/admin/events/add")
 async def admin_add_event(
     request: Request,
@@ -6726,6 +6936,16 @@ async def admin_edit_event(
         event.title = title.strip()
         event.video_url = video_url.strip() if video_url else None
         event.summary_text = summary_text.strip()
+
+        # Giữ nguyên snapshot số liệu Slide nếu có, chỉ đồng bộ lại tiêu đề
+        if getattr(event, "snapshot_json", None):
+            try:
+                snap = json.loads(event.snapshot_json)
+                if isinstance(snap, dict):
+                    snap["event_title"] = event.title
+                    event.snapshot_json = json.dumps(snap, ensure_ascii=False)
+            except (ValueError, TypeError):
+                pass
         
         # Xử lý xóa các ảnh được yêu cầu xóa khỏi album
         if deleted_images and event.gallery_images:
@@ -6734,13 +6954,7 @@ async def admin_edit_event(
             updated_images = []
             for img in current_images:
                 if img in to_delete:
-                    # Xóa file vật lý trên đĩa
-                    p_clean = img.lstrip("/")
-                    if os.path.exists(p_clean) and "static/uploads/" in p_clean:
-                        try:
-                            os.remove(p_clean)
-                        except Exception as ex:
-                            print(f"Error removing image file: {ex}")
+                    safe_remove_upload(img)
                 else:
                     updated_images.append(img)
             event.gallery_images = ",".join(updated_images)
@@ -6959,7 +7173,6 @@ async def admin_edit_competition(
         dept_json = department_members.strip()
         if dept_json:
             try:
-                import json
                 parsed = json.loads(dept_json)
                 if not isinstance(parsed, dict):
                     raise ValueError("Cấu hình sĩ số phải là một JSON Object (dạng key-value)")
@@ -6968,6 +7181,7 @@ async def admin_edit_competition(
 
         import time as time_mod
         ranking_sports_str = "All"
+        was_active = bool(comp.is_active)
 
         comp.title = title.strip()
         comp.strava_club_id = extract_strava_club_id(strava_club_id)
@@ -7025,6 +7239,23 @@ async def admin_edit_competition(
                 comp.avatar_frame = f"/static/uploads/frames/{frame_filename}"
         
         db.commit()
+
+        auto_archived = False
+        if was_active and not comp.is_active:
+            archive_competition_event(db, comp)
+            auto_archived = True
+        elif not comp.is_active and comp.end_date:
+            today_vn = (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%Y-%m-%d")
+            existing_full = db.query(ArchivedEvent).filter(
+                ArchivedEvent.source_event_id == comp.id,
+                ArchivedEvent.period_type == "full_event",
+            ).first()
+            if not existing_full and len(comp.end_date.strip()) == 10 and comp.end_date.strip() < today_vn:
+                archive_competition_event(db, comp)
+                auto_archived = True
+
+        if auto_archived:
+            return RedirectResponse("/admin?success=Cập nhật giải đấu và tự động tạo Slide tổng kết thành công#tab-competitions", status_code=303)
         return RedirectResponse("/admin?success=Cập nhật giải đấu thành công#tab-competitions", status_code=303)
     except Exception as e:
         db.rollback()
@@ -7069,345 +7300,95 @@ def admin_delete_competition(comp_id: int, request: Request, db: Session = Depen
         return RedirectResponse(f"/admin?error=Lỗi khi xóa giải đấu: {str(e)}#tab-competitions", status_code=303)
 
 
-def generate_event_analytics_summary(db: Session, event: CompetitionEvent) -> str:
+def generate_event_analytics_summary(
+    db: Session,
+    event: CompetitionEvent,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    period_type: str = "full_event",
+    period_label: Optional[str] = None,
+    custom_title: Optional[str] = None,
+) -> str:
     """Tự động tổng hợp đầy đủ dữ liệu thống kê phân tích của giải đấu thành văn bản vinh danh chi tiết."""
-    event_id = event.id
-    event_title = event.title or "Giải chạy"
-    allowed_sports = [s.strip() for s in (event.ranking_sports or "All").split(",") if s.strip()]
-
-    is_distance_metric = getattr(event, "ranking_metric", "kcal") == "distance"
-    event_start = getattr(event, "start_date", None) or "2020-01-01"
-    event_end = getattr(event, "end_date", None) or "2030-12-31"
-    base_act_filters = [
-        Activity.event_id == event_id,
-        Activity.activity_date >= str(event_start),
-        Activity.activity_date <= str(event_end),
-        _valid_activity_clause(),
-    ]
-
-    # 1. KPIs tổng quan & Phân nhóm SSO / Ngoài SSO
-    total_active_athletes = db.query(Athlete).join(
-        CompetitionRegistration,
-        Athlete.id == CompetitionRegistration.athlete_id
-    ).filter(CompetitionRegistration.event_id == event_id, Athlete.is_active == True).count()
-
-    from backend.calculations import get_award_info
-    hidden_depts_set = {r.department for r in db.query(HiddenRewardConfig).filter(HiddenRewardConfig.event_id == event_id).all()}
-    athletes_for_reward = db.query(Athlete).join(
-        CompetitionRegistration,
-        Athlete.id == CompetitionRegistration.athlete_id
-    ).filter(CompetitionRegistration.event_id == event_id, Athlete.is_active == True).all()
-
-    sso_ath_count = 0
-    non_sso_ath_count = 0
-    sso_act_count = 0
-    non_sso_act_count = 0
-    sso_kcal = 0.0
-    non_sso_kcal = 0.0
-    sso_dist = 0.0
-    non_sso_dist = 0.0
-    sso_time = 0.0
-    non_sso_time = 0.0
-
-    reward_dept_map = {}
-    reward_gender_total = {"Nam": 0.0, "Nữ": 0.0}
-    reward_athletes_with = 0
-    total_reward_amount = 0.0
-
-    for ath in athletes_for_reward:
-        act_ath_q = db.query(Activity).filter(Activity.event_id == event_id, Activity.athlete_id == ath.id, _valid_activity_clause())
-        if allowed_sports and "All" not in allowed_sports:
-            act_ath_q = act_ath_q.filter(Activity.sport_type.in_(allowed_sports))
-        ath_acts = act_ath_q.all()
-
-        ath_kcal = sum(a.kcal_burned for a in ath_acts) or 0.0
-        ath_dist = sum(a.distance_km for a in ath_acts) or 0.0
-        ath_time = sum(a.moving_time_min for a in ath_acts) or 0.0
-        ath_cnt = len(ath_acts)
-
-        is_sso = (ath.department or "").strip().upper().startswith("SSO")
-        if is_sso:
-            sso_ath_count += 1
-            sso_kcal += ath_kcal
-            sso_dist += ath_dist
-            sso_time += ath_time
-            sso_act_count += ath_cnt
-        else:
-            non_sso_ath_count += 1
-            non_sso_kcal += ath_kcal
-            non_sso_dist += ath_dist
-            non_sso_time += ath_time
-            non_sso_act_count += ath_cnt
-
-        mv = ath_dist if is_distance_metric else ath_kcal
-        aw = get_award_info(ath.gender, mv, db, event_id=event_id)
-        is_hidden = (not is_sso) or ((ath.department or "") in hidden_depts_set)
-        rw_amount = 0 if is_hidden else aw.get("reward_amount", 0.0)
-
-        if rw_amount > 0:
-            reward_athletes_with += 1
-            total_reward_amount += rw_amount
-            dept_key = ath.department or "Chưa rõ"
-            if dept_key not in reward_dept_map:
-                reward_dept_map[dept_key] = {"count": 0, "total": 0.0}
-            reward_dept_map[dept_key]["count"] += 1
-            reward_dept_map[dept_key]["total"] += rw_amount
-            reward_gender_total[ath.gender] = reward_gender_total.get(ath.gender, 0.0) + rw_amount
-
-    total_valid_activities = sso_act_count + non_sso_act_count
-    total_kcal_burned = round(sso_kcal + non_sso_kcal, 1)
-    total_distance = round(sso_dist + non_sso_dist, 1)
-    total_moving_time_min = sso_time + non_sso_time
-    total_hours = round(total_moving_time_min / 60.0, 1)
-
-    # 2. Thống kê theo Môn Thể Thao
-    sport_table_query = db.query(
-        Activity.sport_type,
-        Athlete.department,
-        func.count(Activity.id).label("cnt"),
-        func.sum(Activity.distance_km).label("total_km"),
-        func.sum(Activity.kcal_burned).label("total_kcal")
-    ).join(Athlete, Activity.athlete_id == Athlete.id)\
-     .filter(*base_act_filters)\
-     .group_by(Activity.sport_type, Athlete.department).all()
-
-    sport_dict = {}
-    for s in sport_table_query:
-        stype = s.sport_type or "Khác"
-        dept = s.department or ""
-        is_sso = dept.strip().upper().startswith("SSO")
-
-        if stype not in sport_dict:
-            sport_dict[stype] = {
-                "sport_type": stype, "count": 0, "total_km": 0.0, "total_kcal": 0.0,
-                "sso_count": 0, "sso_km": 0.0, "sso_kcal": 0.0,
-                "non_sso_count": 0, "non_sso_km": 0.0, "non_sso_kcal": 0.0
-            }
-
-        cnt = s.cnt or 0
-        km = float(s.total_km or 0.0)
-        kcal = float(s.total_kcal or 0.0)
-
-        sport_dict[stype]["count"] += cnt
-        sport_dict[stype]["total_km"] += km
-        sport_dict[stype]["total_kcal"] += kcal
-
-        if is_sso:
-            sport_dict[stype]["sso_count"] += cnt
-            sport_dict[stype]["sso_km"] += km
-            sport_dict[stype]["sso_kcal"] += kcal
-        else:
-            sport_dict[stype]["non_sso_count"] += cnt
-            sport_dict[stype]["non_sso_km"] += km
-            sport_dict[stype]["non_sso_kcal"] += kcal
-
-    sport_table = list(sport_dict.values())
-    sport_table.sort(key=lambda x: x["count"], reverse=True)
-
-    # 3. Top VĐV Chạy & Đi bộ (FULL Nam / Nữ)
-    run_walk_top = {}
-    for gender in ["Nam", "Nữ"]:
-        rw_query = db.query(
-            Athlete.id, Athlete.full_name, Athlete.department,
-            func.sum(Activity.distance_km).label("total_dist"),
-            func.sum(Activity.kcal_burned).label("total_kcal"),
-            func.sum(Activity.moving_time_min).label("total_time"),
-            func.count(Activity.id).label("act_count")
-        ).join(Activity, Athlete.id == Activity.athlete_id)\
-         .join(CompetitionRegistration, (Athlete.id == CompetitionRegistration.athlete_id) & (CompetitionRegistration.event_id == event_id))\
-         .filter(
-             Athlete.is_active == True,
-             Athlete.gender == gender,
-             Activity.sport_type.in_(["Run", "Walk"]),
-             *base_act_filters
-         ).group_by(Athlete.id)\
-         .order_by(func.sum(Activity.distance_km).desc())\
-         .all()
-        run_walk_top[gender] = rw_query
-
-    # 3.5 Top VĐV Nội bộ SSO theo kCal (FULL Nam / Nữ)
-    sso_kcal_top = {}
-    for gender in ["Nam", "Nữ"]:
-        sso_kcal_query = db.query(
-            Athlete.id, Athlete.full_name, Athlete.department,
-            func.sum(Activity.distance_km).label("total_dist"),
-            func.sum(Activity.kcal_burned).label("total_kcal"),
-            func.sum(Activity.moving_time_min).label("total_time"),
-            func.count(Activity.id).label("act_count")
-        ).join(Activity, Athlete.id == Activity.athlete_id)\
-         .join(CompetitionRegistration, (Athlete.id == CompetitionRegistration.athlete_id) & (CompetitionRegistration.event_id == event_id))\
-         .filter(
-             Athlete.is_active == True,
-             Athlete.gender == gender,
-             func.upper(func.trim(Athlete.department)).like("SSO%"),
-             *base_act_filters
-         ).group_by(Athlete.id)\
-         .order_by(func.sum(Activity.kcal_burned).desc())\
-         .all()
-        sso_kcal_top[gender] = sso_kcal_query
-
-    # 4. Bảng xếp hạng Phòng ban (FULL)
-    dept_member_q = db.query(
-        Athlete.department,
-        func.count(Athlete.id).label("cnt")
-    ).join(CompetitionRegistration, (Athlete.id == CompetitionRegistration.athlete_id) & (CompetitionRegistration.event_id == event_id))\
-     .filter(Athlete.is_active == True)\
-     .group_by(Athlete.department).all()
-    dept_member_map = {dm.department: dm.cnt for dm in dept_member_q}
-
-    dept_stats_q = db.query(
-        Athlete.department,
-        func.sum(Activity.kcal_burned).label("total_kcal"),
-        func.sum(Activity.distance_km).label("total_dist"),
-        func.sum(Activity.moving_time_min).label("total_time"),
-        func.count(func.distinct(Athlete.id)).label("active_members")
-    ).join(Activity, Athlete.id == Activity.athlete_id)\
-     .join(CompetitionRegistration, (Athlete.id == CompetitionRegistration.athlete_id) & (CompetitionRegistration.event_id == event_id))\
-     .filter(Athlete.is_active == True, *base_act_filters)\
-     .group_by(Athlete.department).all()
-
-    dept_ranking = []
-    for d in dept_stats_q:
-        members = dept_member_map.get(d.department, d.active_members or 1)
-        if members == 0:
-            members = 1
-        tk = d.total_kcal or 0
-        td = d.total_dist or 0
-        tt = d.total_time or 0
-        dept_ranking.append({
-            "department": d.department or "Chưa rõ",
-            "members": members,
-            "active": d.active_members or 0,
-            "total_km": round(td, 1),
-            "total_kcal": int(tk),
-            "total_hours": round(tt / 60.0, 1),
-            "avg_kcal": round(tk / members, 0),
-            "avg_km": round(td / members, 2)
-        })
-
-    if is_distance_metric:
-        dept_ranking.sort(key=lambda x: x["avg_km"], reverse=True)
-    else:
-        dept_ranking.sort(key=lambda x: x["avg_kcal"], reverse=True)
-
-    # 5. Tỷ lệ tham gia theo phòng ban (FULL)
-    participation = []
-    for dm in dept_member_q:
-        dept_name = dm.department or "Chưa rõ"
-        registered = dm.cnt
-        active_cnt = db.query(func.count(func.distinct(Activity.athlete_id))).join(
-            Athlete, Athlete.id == Activity.athlete_id
-        ).filter(
-            Athlete.department == dm.department,
-            *base_act_filters
-        ).scalar() or 0
-        rate = round(active_cnt / registered * 100, 0) if registered > 0 else 0
-        participation.append({
-            "department": dept_name,
-            "registered": registered,
-            "active": active_cnt,
-            "rate": int(rate)
-        })
-    participation.sort(key=lambda x: x["active"], reverse=True)
-
-    # --- TẠO VĂN BẢN TỔNG HỢP FULL DỮ LIỆU ---
-    text = f"🏆 SƠ KẾT PHONG TRÀO THỂ THAO - {event_title.upper()} 🏆\n"
-    text += "==================================================\n\n"
-
-    # MỤC 1: KPIs TỔNG QUAN
-    text += "📊 1. TỔNG QUAN GIẢI ĐẤU:\n"
-    text += f"  - Thời gian diễn ra: {event.start_date or ''} đến {event.end_date or ''}\n"
-    text += f"  - Tổng số VĐV tham gia: {total_active_athletes} VĐV (SSO: {sso_ath_count} | Ngoài SSO: {non_sso_ath_count})\n"
-    text += f"  - Tổng lượt hoạt động: {total_valid_activities:,} lượt (SSO: {sso_act_count:,} | Ngoài SSO: {non_sso_act_count:,})\n"
-    text += f"  - Tổng quãng đường: {total_distance:,} km (SSO: {round(sso_dist,1):,} km | Ngoài SSO: {round(non_sso_dist,1):,} km)\n"
-    text += f"  - Tổng calo tiêu thụ: {int(total_kcal_burned):,} KCAL (SSO: {int(sso_kcal):,} KCAL | Ngoài SSO: {int(non_sso_kcal):,} KCAL)\n"
-    text += f"  - Tổng thời gian vận động: {total_hours:,} giờ (SSO: {round(sso_time/60,1):,}h | Ngoài SSO: {round(non_sso_time/60,1):,}h)\n"
-    text += f"  - Tổng chi phí giải thưởng: {int(total_reward_amount):,} VNĐ\n\n"
-
-    # MỤC 2: CƠ CẤU BỘ MÔN
-    if sport_table:
-        text += "🚴 2. THỐNG KÊ THEO MÔN THỂ THAO:\n"
-        for s in sport_table:
-            text += f"  • Môn {s['sport_type']}: {s['count']:,} lượt | {s['total_km']:,} km | {s['total_kcal']:,} KCAL\n"
-            text += f"    + Khối SSO: {s['sso_count']:,} lượt ({s['sso_km']:,} km, {s['sso_kcal']:,} KCAL)\n"
-            text += f"    + Khối Khách mời: {s['non_sso_count']:,} lượt ({s['non_sso_km']:,} km, {s['non_sso_kcal']:,} KCAL)\n"
-        text += "\n"
-
-    # MỤC 3: TOP VĐV CHẠY & ĐI BỘ (FULL)
-    text += "🏃 3. BẢNG XẾP HẠNG VĐV CHẠY & ĐI BỘ (TOÀN BỘ VĐV):\n"
-    if run_walk_top.get("Nam"):
-        text += "  [NAM]:\n"
-        for i, a in enumerate(run_walk_top["Nam"]):
-            medal = "🥇" if i == 0 else ("🥈" if i == 1 else ("🥉" if i == 2 else f"  {i+1}."))
-            text += f"    {medal} {a.full_name} ({a.department or 'Chưa rõ'}): {round(a.total_dist or 0, 1)} km / {int(a.total_kcal or 0):,} kcal ({a.act_count} buổi)\n"
-    if run_walk_top.get("Nữ"):
-        text += "  [NỮ]:\n"
-        for i, a in enumerate(run_walk_top["Nữ"]):
-            medal = "🥇" if i == 0 else ("🥈" if i == 1 else ("🥉" if i == 2 else f"  {i+1}."))
-            text += f"    {medal} {a.full_name} ({a.department or 'Chưa rõ'}): {round(a.total_dist or 0, 1)} km / {int(a.total_kcal or 0):,} kcal ({a.act_count} buổi)\n"
-    text += "\n"
-
-    # MỤC 4: TOP VĐV NỘI BỘ SSO THEO KCAL (FULL)
-    text += "🔥 4. BẢNG XẾP HẠNG VĐV SSO THEO KCAL TÍCH LŨY:\n"
-    if sso_kcal_top.get("Nam"):
-        text += "  [NAM - SSO]:\n"
-        for i, a in enumerate(sso_kcal_top["Nam"]):
-            medal = "🥇" if i == 0 else ("🥈" if i == 1 else ("🥉" if i == 2 else f"  {i+1}."))
-            text += f"    {medal} {a.full_name} ({a.department or 'Chưa rõ'}): {int(a.total_kcal or 0):,} KCAL ({round(a.total_dist or 0, 1)} km)\n"
-    if sso_kcal_top.get("Nữ"):
-        text += "  [NỮ - SSO]:\n"
-        for i, a in enumerate(sso_kcal_top["Nữ"]):
-            medal = "🥇" if i == 0 else ("🥈" if i == 1 else ("🥉" if i == 2 else f"  {i+1}."))
-            text += f"    {medal} {a.full_name} ({a.department or 'Chưa rõ'}): {int(a.total_kcal or 0):,} KCAL ({round(a.total_dist or 0, 1)} km)\n"
-    text += "\n"
-
-    # MỤC 5: BẢNG XẾP HẠNG PHÒNG BAN (FULL)
-    if dept_ranking:
-        text += "🏢 5. BẢNG XẾP HẠNG PHÒNG BAN (TOÀN BỘ PHÒNG BAN):\n"
-        for i, d in enumerate(dept_ranking):
-            medal = "🥇" if i == 0 else ("🥈" if i == 1 else ("🥉" if i == 2 else f"  {i+1}."))
-            val_str = f"{d['avg_km']} km/người" if is_distance_metric else f"{int(d['avg_kcal']):,} kcal/người"
-            text += f"  {medal} {d['department']}: TB {val_str} ({d['active']}/{d['members']} VĐV tham gia | Tổng {d['total_km']} km | {d['total_kcal']:,} kcal)\n"
-        text += "\n"
-
-    # MỤC 6: TỔNG HỢP CHI PHÍ GIẢI THƯỞNG (FULL)
-    if reward_dept_map:
-        text += "💰 6. TỔNG HỢP CHI PHÍ GIẢI THƯỞNG (TOÀN BỘ PHÒNG BAN):\n"
-        text += f"  - Tổng VĐV đạt thưởng: {reward_athletes_with} VĐV\n"
-        text += f"  - Tổng tiền thưởng: {int(total_reward_amount):,} VNĐ\n"
-        text += f"  - Phân bổ giới tính: Nam {int(reward_gender_total['Nam']):,} VNĐ | Nữ {int(reward_gender_total['Nữ']):,} VNĐ\n"
-        text += "  - Chi tiết theo phòng ban:\n"
-        for dept_name, info in sorted(reward_dept_map.items(), key=lambda x: x[1]["total"], reverse=True):
-            text += f"    + {dept_name}: {info['count']} VĐV ({int(info['total']):,} VNĐ)\n"
-        text += "\n"
-
-    # MỤC 7: TỶ LỆ THAM GIA THEO PHÒNG BAN (FULL)
-    if participation:
-        text += "📈 7. TỶ LỆ VĐV HOẠT ĐỘNG THEO PHÒNG BAN:\n"
-        for p in participation:
-            text += f"  • {p['department']}: {p['active']}/{p['registered']} VĐV ({p['rate']}%)\n"
-
-    return text
+    data = build_event_summary_data(
+        db,
+        event,
+        start_date=start_date,
+        end_date=end_date,
+        period_type=period_type,
+        period_label=period_label,
+        custom_title=custom_title,
+    )
+    return render_summary_text(data)
 
 
-def archive_competition_event(db: Session, event: CompetitionEvent) -> ArchivedEvent:
-    """Chuyển giải đấu thành Sự kiện Lịch sử và lưu kết quả thống kê phân tích."""
+def archive_competition_event(
+    db: Session,
+    event: CompetitionEvent,
+    video_url: Optional[str] = None,
+    banner_image: Optional[str] = None,
+    gallery_images: Optional[str] = None,
+) -> ArchivedEvent:
+    """Chuyển giải đấu thành Sự kiện Lịch sử và lưu kết quả thống kê phân tích kèm snapshot slide."""
     from backend.database import ArchivedEvent
-    summary_text = generate_event_analytics_summary(db, event)
+    p_start, p_end, p_label = compute_period_bounds("full_event", event=event)
+    summary_data = build_event_summary_data(
+        db,
+        event,
+        start_date=p_start,
+        end_date=p_end,
+        period_type="full_event",
+        period_label=p_label,
+    )
+    summary_text = render_summary_text(summary_data)
+    snapshot_str = json.dumps(summary_data, ensure_ascii=False)
 
-    # Kiểm tra xem giải này đã có trong ArchivedEvent chưa
-    archived = db.query(ArchivedEvent).filter(ArchivedEvent.title == event.title.strip()).first()
+    # Ưu tiên khớp theo source_event_id + period_type='full_event', tránh ghi đè tổng kết định kỳ tháng/quý/năm
+    archived = db.query(ArchivedEvent).filter(
+        ArchivedEvent.source_event_id == event.id,
+        ArchivedEvent.period_type == "full_event",
+    ).first()
+    if not archived:
+        archived = db.query(ArchivedEvent).filter(
+            ArchivedEvent.title == event.title.strip(),
+            (ArchivedEvent.period_type == None) | (ArchivedEvent.period_type == "") | (ArchivedEvent.period_type == "full_event"),
+        ).first()
+
+    clean_video = (video_url or "").strip() or None
+    clean_banner = (banner_image or "").strip()
+    clean_gallery = ",".join([p.strip() for p in (gallery_images or "").split(",") if p.strip()])
+
     if archived:
         archived.summary_text = summary_text
-        if event.banner_image and not archived.banner_image:
+        archived.source_event_id = event.id
+        archived.period_type = "full_event"
+        archived.period_label = p_label
+        archived.period_start = p_start
+        archived.period_end = p_end
+        archived.snapshot_json = snapshot_str
+        if clean_banner:
+            archived.banner_image = clean_banner
+        elif event.banner_image and not archived.banner_image:
             archived.banner_image = event.banner_image
+        if clean_video:
+            archived.video_url = clean_video
+        if clean_gallery:
+            existing_imgs = [p.strip() for p in (archived.gallery_images or "").split(",") if p.strip()]
+            merged = existing_imgs + [p for p in clean_gallery.split(",") if p not in existing_imgs]
+            archived.gallery_images = ",".join(merged)
     else:
         archived = ArchivedEvent(
             title=event.title.strip(),
-            banner_image=event.banner_image or "/branding/LOGO_A2.png",
+            banner_image=clean_banner or event.banner_image or "/branding/LOGO_A2.png",
             summary_text=summary_text,
-            video_url=None,
-            gallery_images=""
+            video_url=clean_video,
+            gallery_images=clean_gallery,
+            source_event_id=event.id,
+            period_type="full_event",
+            period_label=p_label,
+            period_start=p_start,
+            period_end=p_end,
+            snapshot_json=snapshot_str,
         )
         db.add(archived)
 
@@ -7417,9 +7398,56 @@ def archive_competition_event(db: Session, event: CompetitionEvent) -> ArchivedE
     return archived
 
 
+def auto_archive_ended_competitions(db: Session, today_iso: Optional[str] = None) -> list[ArchivedEvent]:
+    """Tự động đóng và tạo Sự kiện Lịch sử + Slide tổng kết cho các giải đấu đã qua ngày kết thúc."""
+    import re as _re
+
+    if not today_iso:
+        today_iso = (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%Y-%m-%d")
+
+    active_comps = db.query(CompetitionEvent).filter(CompetitionEvent.is_active == True).all()
+    created: list[ArchivedEvent] = []
+    for comp in active_comps:
+        end_str = (comp.end_date or "").strip()
+        if not _re.match(r"^\d{4}-\d{2}-\d{2}$", end_str):
+            continue
+        if end_str < today_iso:
+            try:
+                archived = archive_competition_event(db, comp)
+                created.append(archived)
+                print(f"Auto Archive: Ended competition '{comp.title}' (end_date={end_str}) -> ArchivedEvent #{archived.id}")
+            except Exception as exc:
+                db.rollback()
+                print(f"Auto Archive: Error archiving competition #{comp.id} '{comp.title}': {exc}")
+    return created
+
+
+def run_auto_archive_ended_competitions() -> int:
+    """Wrapper mở session DB riêng cho background sync / scheduler khi tự động tổng kết giải hết hạn."""
+    db = SessionLocal()
+    try:
+        archived_list = auto_archive_ended_competitions(db)
+        return len(archived_list)
+    except Exception as exc:
+        print(f"Auto Archive Runner Error: {exc}")
+        return 0
+    finally:
+        db.close()
+
+
 @app.post("/admin/competitions/archive/{comp_id}")
-def admin_archive_competition(comp_id: int, request: Request, db: Session = Depends(get_db)):
-    """API lưu thủ công một giải đấu vào Sự kiện Lịch sử."""
+async def admin_archive_competition(
+    comp_id: int,
+    request: Request,
+    video_url: Optional[str] = Form(None),
+    open_slides: Optional[str] = Form("0"),
+    banner_file: Optional[UploadFile] = File(None),
+    gallery_files: Optional[list[UploadFile]] = File(None),
+    db: Session = Depends(get_db),
+):
+    """API kết thúc giải đấu, lưu vào Sự kiện Lịch sử kèm video/hình ảnh tùy chọn và tạo Slide tổng kết."""
+    import urllib.parse
+
     admin = get_admin_session(request, db)
     if not admin:
         return RedirectResponse("/admin?error=Chua dang nhap", status_code=303)
@@ -7429,11 +7457,22 @@ def admin_archive_competition(comp_id: int, request: Request, db: Session = Depe
         return RedirectResponse("/admin?error=Không tìm thấy giải đấu#tab-competitions", status_code=303)
 
     try:
-        archived = archive_competition_event(db, comp)
-        return RedirectResponse("/admin?success=Đã chuyển giải đấu thành Sự kiện Lịch sử thành công#tab-competitions", status_code=303)
+        uploaded_banner, gallery_str = await _save_event_media_uploads(banner_file, gallery_files)
+        archived = archive_competition_event(
+            db,
+            comp,
+            video_url=video_url,
+            banner_image=uploaded_banner or None,
+            gallery_images=gallery_str or None,
+        )
+        if str(open_slides or "0").strip() == "1":
+            return RedirectResponse(f"/event/{archived.id}/slides", status_code=303)
+        msg = urllib.parse.quote("Đã kết thúc giải đấu và tạo Sự kiện Lịch sử + Slide tổng kết thành công!")
+        return RedirectResponse(f"/admin?success={msg}#tab-events", status_code=303)
     except Exception as e:
         db.rollback()
-        return RedirectResponse(f"/admin?error=Lỗi khi chuyển giải đấu: {str(e)}#tab-competitions", status_code=303)
+        msg = urllib.parse.quote(f"Lỗi khi chuyển giải đấu: {e}")
+        return RedirectResponse(f"/admin?error={msg}#tab-competitions", status_code=303)
 
 
 

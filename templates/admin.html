@@ -2408,7 +2408,12 @@
 
         <!-- Danh sách giải đấu -->
         <div class="glass-card" style="margin-top: 1.5rem; background: rgba(255,255,255,0.01);">
-            <h3 class="admin-section-title">Danh Sách Giải Đấu Hiện Có</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                <h3 class="admin-section-title" style="margin: 0;">Danh Sách Giải Đấu Hiện Có</h3>
+                <span style="font-size: 0.78rem; color: var(--text-muted);">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--color-primary);"></i> Khi giải quá hạn kết thúc, chuyển sang Tạm dừng hoặc Lưu Lịch sử, hệ thống tự động tạo Slide tổng kết.
+                </span>
+            </div>
             {% if all_competitions %}
             <div style="overflow-x: auto; margin-top: 1rem;">
                 <table class="data-table" style="width: 100%;">
@@ -2453,11 +2458,9 @@
                                     <button onclick="toggleEditComp({{ comp.id }})" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">
                                         <i class="fa-solid fa-pen-to-square"></i> Sửa
                                     </button>
-                                    <form action="/admin/competitions/archive/{{ comp.id }}" method="POST" onsubmit="return confirm('Chuyển giải đấu \'{{ comp.title }}\' thành Sự kiện Lịch sử và tổng hợp toàn bộ kết quả phân tích?');" style="margin: 0;">
-                                        <button type="submit" class="btn btn-sm" style="font-size: 0.75rem; padding: 0.3rem 0.6rem; background: rgba(143, 205, 240, 0.15); border: 1px solid rgba(143, 205, 240, 0.3); color: #8FCDF0;">
-                                            <i class="fa-solid fa-box-archive"></i> Lưu Lịch sử
-                                        </button>
-                                    </form>
+                                    <button type="button" onclick="openArchiveCompModal({{ comp.id }}, this.dataset.compTitle)" data-comp-title="{{ comp.title }}" class="btn btn-sm" style="font-size: 0.75rem; padding: 0.3rem 0.6rem; background: rgba(143, 205, 240, 0.15); border: 1px solid rgba(143, 205, 240, 0.3); color: #8FCDF0;">
+                                        <i class="fa-solid fa-box-archive"></i> Kết thúc &amp; Tạo Slide
+                                    </button>
                                     <form action="/admin/competitions/delete/{{ comp.id }}" method="POST" onsubmit="return confirm('Xóa giải đấu \'{{ comp.title }}\' và TẤT CẢ hoạt động liên quan? Thao tác này KHÔNG THỂ hoàn tác!');" style="margin: 0;">
                                         <button type="submit" class="btn btn-danger btn-sm" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">
                                             <i class="fa-solid fa-trash"></i> Xóa
@@ -2680,11 +2683,152 @@
         </div>
     </div>
 
+    <!-- Modal Kết thúc giải đấu & Chèn Video/Ảnh tạo Slide Tổng kết -->
+    <div id="archiveCompModal" style="display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(5, 10, 22, 0.78); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 1rem;">
+        <div class="glass-card" style="max-width: 580px; width: 100%; border: 1px solid rgba(143, 205, 240, 0.35); background: #0f172a; padding: 1.5rem; position: relative;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="margin: 0; font-size: 1.1rem; color: var(--color-primary);">
+                    <i class="fa-solid fa-display"></i> Kết Thúc Giải &amp; Tạo Slide Tổng Kết
+                </h3>
+                <button type="button" onclick="closeArchiveCompModal()" style="background: transparent; border: none; color: var(--text-muted); font-size: 1.25rem; cursor: pointer;">&times;</button>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                Giải đấu: <strong id="archiveModalCompTitle" style="color: var(--text-main);"></strong><br>
+                Hệ thống sẽ đóng giải, tổng hợp toàn bộ kết quả thành Sự kiện Lịch sử và dựng Slide trình chiếu tự động. Bạn có thể chèn thêm Video &amp; Album ảnh ngay bên dưới (hoặc bổ sung sau tại tab Sự Kiện Lịch Sử).
+            </p>
+            <form id="archiveCompForm" action="" method="POST" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="archive_video_url">Link nhúng Video tổng kết (YouTube/Vimeo, Tùy chọn)</label>
+                    <input type="url" id="archive_video_url" name="video_url" class="form-control" placeholder="https://www.youtube.com/embed/VIDEO_ID hoặc https://youtu.be/...">
+                </div>
+                <div class="form-group">
+                    <label for="archive_banner_file">Ảnh banner riêng (Tùy chọn — mặc định lấy banner giải)</label>
+                    <input type="file" id="archive_banner_file" name="banner_file" accept="image/*" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="archive_gallery_files">Album ảnh kỷ niệm (Chọn nhiều ảnh, Tùy chọn)</label>
+                    <input type="file" id="archive_gallery_files" name="gallery_files" accept="image/*" class="form-control" multiple>
+                </div>
+                <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 1.2rem;">
+                    <button type="button" onclick="closeArchiveCompModal()" class="btn btn-secondary btn-sm">Hủy</button>
+                    <button type="submit" name="open_slides" value="0" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-box-archive"></i> Kết thúc &amp; Lưu Sự Kiện
+                    </button>
+                    <button type="submit" name="open_slides" value="1" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #0848A8, #0E63D6); border: none;">
+                        <i class="fa-solid fa-display"></i> Kết thúc &amp; Mở Slide Ngay
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- TAB: SỰ KIỆN LỊCH SỬ -->
     <div id="tab-events" class="tab-pane">
-        <!-- Form thêm sự kiện -->
+        <!-- Form tạo tổng kết định kỳ (Tháng / Quý / Năm / Toàn giải) + Slide Trình Chiếu -->
+        <div class="glass-card" style="background: linear-gradient(135deg, rgba(14, 99, 214, 0.08), rgba(255, 94, 54, 0.04)); border: 1px solid rgba(14, 99, 214, 0.28); margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <h3 class="admin-section-title" style="margin: 0;">
+                    <i class="fa-solid fa-tv" style="color: var(--color-primary);"></i> Tạo Tổng Kết Định Kỳ &amp; Slide Trình Chiếu
+                </h3>
+                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">
+                    Tổng hợp tự động theo Tháng / Quý / Năm từ giải đang diễn ra mà không đóng giải nguồn
+                </span>
+            </div>
+            <form action="/admin/events/generate-periodic" method="POST" enctype="multipart/form-data" style="margin-top: 1rem;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="periodic_source_event">Giải đấu nguồn</label>
+                        <select id="periodic_source_event" name="source_event_id" class="form-control" required onchange="syncPeriodicSummaryFields()">
+                            {% for comp in all_competitions %}
+                            <option value="{{ comp.id }}"
+                                data-title="{{ comp.title }}"
+                                data-start="{{ comp.start_date or '' }}"
+                                data-end="{{ comp.end_date or '' }}">
+                                {{ comp.title }} ({{ 'Đang diễn ra' if comp.is_active else 'Đã kết thúc' }}{% if comp.start_date or comp.end_date %}: {{ comp.start_date or '?' }} → {{ comp.end_date or '?' }}{% endif %})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="periodic_type">Loại kỳ tổng kết</label>
+                        <select id="periodic_type" name="period_type" class="form-control" onchange="syncPeriodicSummaryFields()">
+                            <option value="quarter" selected>Theo Quý (Q1 – Q4)</option>
+                            <option value="month">Theo Tháng</option>
+                            <option value="year">Theo Năm</option>
+                            <option value="full_event">Toàn bộ giải đấu</option>
+                            <option value="custom">Khoảng ngày tùy chọn</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group" id="periodic_year_group">
+                        <label for="periodic_year">Năm</label>
+                        <input type="number" id="periodic_year" name="year" class="form-control" min="2020" max="2035" value="2026" onchange="syncPeriodicSummaryFields()">
+                    </div>
+                    <div class="form-group" id="periodic_quarter_group">
+                        <label for="periodic_quarter">Quý</label>
+                        <select id="periodic_quarter" name="quarter" class="form-control" onchange="syncPeriodicSummaryFields()">
+                            <option value="1">Quý 1 (01/01 – 31/03)</option>
+                            <option value="2">Quý 2 (01/04 – 30/06)</option>
+                            <option value="3">Quý 3 (01/07 – 30/09)</option>
+                            <option value="4" selected>Quý 4 (01/10 – 31/12)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="periodic_month_group" style="display: none;">
+                        <label for="periodic_month">Tháng</label>
+                        <select id="periodic_month" name="month" class="form-control" onchange="syncPeriodicSummaryFields()">
+                            {% for m in range(1, 13) %}
+                            <option value="{{ m }}" {% if m == 12 %}selected{% endif %}>Tháng {{ '%02d' % m }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group" id="periodic_start_group">
+                        <label for="periodic_start_date">Từ ngày</label>
+                        <input type="date" id="periodic_start_date" name="start_date" class="form-control" onchange="syncPeriodicCustomDates()">
+                    </div>
+                    <div class="form-group" id="periodic_end_group">
+                        <label for="periodic_end_date">Đến ngày</label>
+                        <input type="date" id="periodic_end_date" name="end_date" class="form-control" onchange="syncPeriodicCustomDates()">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="periodic_title">Tiêu đề sự kiện tổng kết</label>
+                        <input type="text" id="periodic_title" name="title" class="form-control" placeholder="Ví dụ: Tổng Kết Quý 4/2026 - SSO's HC">
+                    </div>
+                    <div class="form-group">
+                        <label for="periodic_video">Link nhúng Video tổng kết (Tùy chọn)</label>
+                        <input type="url" id="periodic_video" name="video_url" class="form-control" placeholder="https://www.youtube.com/embed/VIDEO_ID">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="periodic_banner">Ảnh banner riêng (Tùy chọn — mặc định lấy banner giải nguồn)</label>
+                        <input type="file" id="periodic_banner" name="banner_file" accept="image/*" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="periodic_gallery">Album ảnh kỷ niệm (Tùy chọn)</label>
+                        <input type="file" id="periodic_gallery" name="gallery_files" accept="image/*" class="form-control" multiple>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem;">
+                    <button type="submit" name="open_slides" value="1" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #0848A8, #0E63D6); border: none;">
+                        <i class="fa-solid fa-display"></i> Tạo &amp; Mở Trình Chiếu Slide
+                    </button>
+                    <button type="submit" name="open_slides" value="0" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-floppy-disk"></i> Tạo &amp; Lưu Sự Kiện
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Form thêm sự kiện thủ công -->
         <div class="glass-card" style="background: rgba(255,255,255,0.01);">
-            <h3 class="admin-section-title">Thêm Sự Kiện Lịch Sử Mới</h3>
+            <h3 class="admin-section-title">Thêm Sự Kiện Lịch Sử Mới (Thủ Công)</h3>
             <form action="/admin/events/add" method="POST" enctype="multipart/form-data" style="margin-top: 1rem;">
                 <div class="form-group">
                     <label for="event_title">Tiêu đề sự kiện</label>
@@ -2743,6 +2887,11 @@
                             </td>
                             <td>
                                 <strong style="color: var(--color-primary);">{{ ev.title }}</strong>
+                                {% if ev.period_label %}
+                                <span style="display: inline-block; margin-left: 0.4rem; background: rgba(14, 99, 214, 0.16); color: #60a5fa; border: 1px solid rgba(14, 99, 214, 0.35); border-radius: 999px; padding: 0.1rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                                    {{ ev.period_label }}
+                                </span>
+                                {% endif %}
                                 <div style="font-size: 0.75rem; color: var(--text-muted); max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                                     {{ ev.summary_text }}
                                 </div>
@@ -2764,9 +2913,15 @@
                                 {% endif %}
                             </td>
                             <td style="text-align: center; white-space: nowrap;">
-                                <div style="display: flex; gap: 0.5rem; justify-content: center;">
-                                    <button type="button" onclick="toggleEditEvent({{ ev.id }})" class="btn btn-secondary btn-sm" style="padding:0.4rem 0.6rem; font-size:0.8rem;">
-                                        <i class="fa-solid fa-pen-to-square"></i> Sửa
+                                <div style="display: flex; gap: 0.4rem; justify-content: center; flex-wrap: wrap;">
+                                    <a href="/event/{{ ev.id }}/slides" target="_blank" class="btn btn-primary btn-sm" style="padding:0.4rem 0.6rem; font-size:0.8rem; text-decoration: none; background: linear-gradient(135deg, #0848A8, #0E63D6); border: none;" title="Mở trình chiếu slide">
+                                        <i class="fa-solid fa-display"></i> Trình chiếu
+                                    </a>
+                                    <a href="/event/{{ ev.id }}" target="_blank" class="btn btn-secondary btn-sm" style="padding:0.4rem 0.6rem; font-size:0.8rem; text-decoration: none;" title="Xem báo cáo chi tiết">
+                                        <i class="fa-solid fa-eye"></i> Chi tiết
+                                    </a>
+                                    <button type="button" onclick="toggleEditEvent({{ ev.id }})" class="btn btn-secondary btn-sm" style="padding:0.4rem 0.6rem; font-size:0.8rem;" title="Chỉnh sửa nội dung, chèn video hoặc album ảnh">
+                                        <i class="fa-solid fa-photo-film"></i> Ảnh &amp; Video / Sửa
                                     </button>
                                     <form action="/admin/events/delete/{{ ev.id }}" method="POST" style="display: inline;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa sự kiện này và tất cả các ảnh liên quan?');">
                                         <button type="submit" class="btn btn-danger btn-sm" style="padding:0.4rem 0.6rem; font-size:0.8rem;">
@@ -5614,6 +5769,119 @@
             });
             row.style.display = combined.includes(q) ? '' : 'none';
         });
+    }
+
+    let periodicTitleManuallyEdited = false;
+    (function initPeriodicTitleWatcher() {
+        const titleInput = document.getElementById('periodic_title');
+        if (titleInput) {
+            titleInput.addEventListener('input', () => {
+                periodicTitleManuallyEdited = titleInput.value.trim().length > 0;
+            });
+        }
+        const now = new Date();
+        const yearInp = document.getElementById('periodic_year');
+        const qSel = document.getElementById('periodic_quarter');
+        const mSel = document.getElementById('periodic_month');
+        if (yearInp && !yearInp.dataset.initialized) {
+            yearInp.value = String(now.getFullYear());
+            yearInp.dataset.initialized = '1';
+        }
+        if (qSel && !qSel.dataset.initialized) {
+            qSel.value = String(Math.floor(now.getMonth() / 3) + 1);
+            qSel.dataset.initialized = '1';
+        }
+        if (mSel && !mSel.dataset.initialized) {
+            mSel.value = String(now.getMonth() + 1);
+            mSel.dataset.initialized = '1';
+        }
+        syncPeriodicSummaryFields();
+    })();
+
+    function syncPeriodicCustomDates() {
+        const typeEl = document.getElementById('periodic_type');
+        const sEl = document.getElementById('periodic_start_date');
+        const eEl = document.getElementById('periodic_end_date');
+        if (typeEl && sEl && eEl && (sEl.value || eEl.value)) {
+            typeEl.value = 'custom';
+            syncPeriodicSummaryFields(true);
+        }
+    }
+
+    function syncPeriodicSummaryFields(keepCustomDates = false) {
+        const typeEl = document.getElementById('periodic_type');
+        const srcEl = document.getElementById('periodic_source_event');
+        const yearGroup = document.getElementById('periodic_year_group');
+        const quarterGroup = document.getElementById('periodic_quarter_group');
+        const monthGroup = document.getElementById('periodic_month_group');
+        const yearEl = document.getElementById('periodic_year');
+        const qEl = document.getElementById('periodic_quarter');
+        const mEl = document.getElementById('periodic_month');
+        const sEl = document.getElementById('periodic_start_date');
+        const eEl = document.getElementById('periodic_end_date');
+        const titleEl = document.getElementById('periodic_title');
+        if (!typeEl || !srcEl) return;
+
+        const pType = typeEl.value;
+        const opt = srcEl.options[srcEl.selectedIndex];
+        const compTitle = opt ? (opt.dataset.title || opt.textContent.trim()) : 'Giải chạy';
+        const compStart = opt ? (opt.dataset.start || '') : '';
+        const compEnd = opt ? (opt.dataset.end || '') : '';
+
+        if (yearGroup) yearGroup.style.display = (pType === 'quarter' || pType === 'month' || pType === 'year') ? '' : 'none';
+        if (quarterGroup) quarterGroup.style.display = (pType === 'quarter') ? '' : 'none';
+        if (monthGroup) monthGroup.style.display = (pType === 'month') ? '' : 'none';
+
+        const y = parseInt((yearEl && yearEl.value) || String(new Date().getFullYear()), 10);
+        const pad2 = n => String(n).padStart(2, '0');
+        let label = '';
+
+        if (!keepCustomDates && sEl && eEl) {
+            if (pType === 'month' && mEl) {
+                const m = parseInt(mEl.value || '1', 10);
+                const lastDay = new Date(y, m, 0).getDate();
+                sEl.value = `${y}-${pad2(m)}-01`;
+                eEl.value = `${y}-${pad2(m)}-${pad2(lastDay)}`;
+                label = `Tháng ${pad2(m)}/${y}`;
+            } else if (pType === 'quarter' && qEl) {
+                const q = parseInt(qEl.value || '4', 10);
+                const sm = (q - 1) * 3 + 1;
+                const em = q * 3;
+                const lastDay = new Date(y, em, 0).getDate();
+                sEl.value = `${y}-${pad2(sm)}-01`;
+                eEl.value = `${y}-${pad2(em)}-${pad2(lastDay)}`;
+                label = `Quý ${q}/${y}`;
+            } else if (pType === 'year') {
+                sEl.value = `${y}-01-01`;
+                eEl.value = `${y}-12-31`;
+                label = `Năm ${y}`;
+            } else if (pType === 'full_event') {
+                sEl.value = compStart;
+                eEl.value = compEnd;
+                label = 'Toàn bộ giải đấu';
+            }
+        } else if (pType === 'custom' && sEl && eEl) {
+            label = sEl.value && eEl.value ? `${sEl.value} đến ${eEl.value}` : 'Tùy chọn';
+        }
+
+        if (titleEl && !periodicTitleManuallyEdited) {
+            titleEl.value = label ? `Tổng Kết ${label} - ${compTitle}` : `Tổng Kết - ${compTitle}`;
+        }
+    }
+
+    function openArchiveCompModal(compId, compTitle) {
+        const modal = document.getElementById('archiveCompModal');
+        const form = document.getElementById('archiveCompForm');
+        const titleEl = document.getElementById('archiveModalCompTitle');
+        if (!modal || !form) return;
+        form.action = `/admin/competitions/archive/${Number(compId)}`;
+        if (titleEl) titleEl.textContent = compTitle || '';
+        modal.style.display = 'flex';
+    }
+
+    function closeArchiveCompModal() {
+        const modal = document.getElementById('archiveCompModal');
+        if (modal) modal.style.display = 'none';
     }
 
 </script>

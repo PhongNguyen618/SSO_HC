@@ -338,20 +338,30 @@
             <!-- Khối Carousel chứa các card trượt ngang -->
             <div id="pastEventsCarousel" style="display: flex; gap: 1.2rem; overflow-x: auto; scroll-behavior: smooth; padding: 0.4rem 0.5rem 0.6rem; -webkit-overflow-scrolling: touch;">
                 {% for ev in archived_events %}
-                <a href="/event/{{ ev.id }}" class="archived-event-card">
-                    <div style="position: relative; height: 110px; width: 100%; overflow: hidden; border-radius: 8px 8px 0 0;">
-                        <img src="{{ ev.banner_image or '/branding/default_banner.jpg' }}" alt="Event Banner" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; border-radius: 8px 8px 0 0;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
-                        <div style="position: absolute; top: 8px; left: 8px; background: rgba(10, 8, 20, 0.75); color: var(--text-muted); font-size: 0.65rem; padding: 0.2rem 0.5rem; border-radius: 20px; font-weight: 600; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.1);">
-                            Đã kết thúc
+                <div class="archived-event-card" style="display: flex; flex-direction: column;">
+                    <a href="/event/{{ ev.id }}" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; flex: 1;">
+                        <div style="position: relative; height: 110px; width: 100%; overflow: hidden; border-radius: 8px 8px 0 0;">
+                            <img src="{{ ev.banner_image or '/branding/default_banner.jpg' }}" alt="Event Banner" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; border-radius: 8px 8px 0 0;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
+                            <div style="position: absolute; top: 8px; left: 8px; background: rgba(10, 8, 20, 0.8); color: var(--text-main); font-size: 0.65rem; padding: 0.2rem 0.55rem; border-radius: 20px; font-weight: 700; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.16);">
+                                {{ ev.period_label or 'Đã kết thúc' }}
+                            </div>
                         </div>
+                        <div style="padding: 0.75rem 0.8rem 0.45rem; display: flex; flex-direction: column; gap: 0.3rem; flex: 1;">
+                            <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal;" title="{{ ev.title }}">{{ ev.title }}</span>
+                            {% if ev.summary_text %}
+                            <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; white-space: normal;">{{ ev.summary_text }}</p>
+                            {% endif %}
+                        </div>
+                    </a>
+                    <div style="padding: 0.35rem 0.8rem 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; border-top: 1px solid rgba(255,255,255,0.06);">
+                        <a href="/event/{{ ev.id }}" style="font-size: 0.72rem; color: var(--text-muted); text-decoration: none; font-weight: 600;">
+                            <i class="fa-regular fa-file-lines"></i> Báo cáo
+                        </a>
+                        <a href="/event/{{ ev.id }}/slides" style="font-size: 0.72rem; color: #60a5fa; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;">
+                            <i class="fa-solid fa-display"></i> Trình chiếu
+                        </a>
                     </div>
-                    <div style="padding: 0.8rem; display: flex; flex-direction: column; gap: 0.3rem; justify-content: space-between; flex: 1;">
-                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal;" title="{{ ev.title }}">{{ ev.title }}</span>
-                        {% if ev.summary_text %}
-                        <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; white-space: normal;">{{ ev.summary_text }}</p>
-                        {% endif %}
-                    </div>
-                </a>
+                </div>
                 {% endfor %}
             </div>
             
