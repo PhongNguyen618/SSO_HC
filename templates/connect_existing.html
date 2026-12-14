@@ -175,7 +175,14 @@
                     filtered.forEach(item => {
                         const div = document.createElement("div");
                         div.className = "autocomplete-item";
-                        div.innerHTML = `<strong>${item.name}</strong> <span style="font-size:0.8rem; color:var(--text-muted); margin-left:0.5rem;">(${item.dept})</span>`;
+                        const strong = document.createElement("strong");
+                        strong.textContent = item.name || "";
+                        const span = document.createElement("span");
+                        span.style.fontSize = "0.8rem";
+                        span.style.color = "var(--text-muted)";
+                        span.style.marginLeft = "0.5rem";
+                        span.textContent = `(${item.dept || ""})`;
+                        div.append(strong, " ", span);
                         div.addEventListener("click", function() {
                             searchInput.value = item.name;
                             idInput.value = item.id;

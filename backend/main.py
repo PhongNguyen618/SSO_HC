@@ -3,6 +3,7 @@ import hashlib
 import time
 import json
 import requests
+from contextlib import asynccontextmanager
 from typing import Optional
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Depends, Request, Form, HTTPException, status, File, UploadFile, BackgroundTasks
@@ -10,7 +11,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, text
 from apscheduler.schedulers.background import BackgroundScheduler
 from dotenv import load_dotenv
 
@@ -21,13 +22,15 @@ load_dotenv()
 # Ví dụ: https://yourdomain.com hoặc http://localhost:8000 khi dev local
 APP_URL = os.getenv("APP_URL", "").rstrip("/")
 
-from backend.database import SessionLocal, init_db, get_db, Config, Athlete, Activity, MetsRule, RewardRule, hash_password, CompetitionEvent, CompetitionRegistration, EventMultiplier, SupportTicket, HiddenRewardConfig, ArchivedEvent, get_sqlite_db_path, backup_sqlite_database, get_private_storage_dir, get_private_backup_dir, get_private_audit_log_path
+from backend.database import SessionLocal, engine, init_db, get_db, Config, Athlete, Activity, MetsRule, RewardRule, hash_password, CompetitionEvent, CompetitionRegistration, EventMultiplier, SupportTicket, HiddenRewardConfig, ArchivedEvent, get_sqlite_db_path, backup_sqlite_database, get_private_storage_dir, get_private_backup_dir, get_private_audit_log_path
 from backend.calculations import get_award_info, get_multiplier_for_date, check_suspicious_activity
 from backend.sync_engine import sync_club_activities, get_config_dict, update_config, link_unlinked_activities, import_excel_files, run_serialized_maintenance
+from backend.upload_utils import safe_remove_upload, save_optimized_image
 from backend.auth import (
     get_admin_session, COOKIE_NAME, verify_password, needs_password_rehash,
     ATHLETE_COOKIE_NAME, OAUTH_NONCE_COOKIE, create_athlete_session,
-    get_athlete_session, athlete_action_allowed, create_oauth_state, verify_oauth_state
+    get_athlete_session, athlete_action_allowed, create_oauth_state, verify_oauth_state,
+    create_admin_session, revoke_admin_session, revoke_all_admin_sessions
 )
 
 app = FastAPI(title="Strava SSO HC Web App")
@@ -101,6 +104,27 @@ def _client_ip(request: Request) -> str:
 
 _rate_limit_store = {}
 _rate_limit_lock = __import__("threading").Lock()
+_RATE_LIMIT_MAX_KEYS = 5000
+
+
+def _prune_rate_limit_store(now: float) -> None:
+    stale_keys = []
+    for k, entry in _rate_limit_store.items():
+        if isinstance(entry, tuple):
+            hits, win = entry
+        else:
+            hits, win = entry, 3600
+        active = [ts for ts in hits if now - ts < win]
+        if not active:
+            stale_keys.append(k)
+        else:
+            _rate_limit_store[k] = (active, win)
+    for k in stale_keys:
+        _rate_limit_store.pop(k, None)
+    if len(_rate_limit_store) > _RATE_LIMIT_MAX_KEYS:
+        excess = len(_rate_limit_store) - _RATE_LIMIT_MAX_KEYS
+        for k in list(_rate_limit_store.keys())[:excess]:
+            _rate_limit_store.pop(k, None)
 
 
 def _rate_limit(request: Request, bucket: str, limit: int, window_seconds: int) -> bool:
@@ -108,12 +132,16 @@ def _rate_limit(request: Request, bucket: str, limit: int, window_seconds: int) 
     now = time.time()
     key = (bucket, _client_ip(request))
     with _rate_limit_lock:
-        hits = [ts for ts in _rate_limit_store.get(key, []) if now - ts < window_seconds]
+        if len(_rate_limit_store) > 200:
+            _prune_rate_limit_store(now)
+        entry = _rate_limit_store.get(key)
+        raw_hits = entry[0] if isinstance(entry, tuple) else (entry or [])
+        hits = [ts for ts in raw_hits if now - ts < window_seconds]
         if len(hits) >= limit:
-            _rate_limit_store[key] = hits
+            _rate_limit_store[key] = (hits, window_seconds)
             return False
         hits.append(now)
-        _rate_limit_store[key] = hits
+        _rate_limit_store[key] = (hits, window_seconds)
     return True
 
 
@@ -779,8 +807,8 @@ def _migrate_legacy_public_backups():
             print(f"Security Migration: could not move legacy audit log: {exc}")
 
 
-@app.on_event("startup")
-def startup_event():
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
     # Đảm bảo thư mục public cần thiết và vùng lưu trữ riêng tư tồn tại.
     os.makedirs("static/uploads", exist_ok=True)
     os.makedirs("static/uploads/avatars", exist_ok=True)
@@ -797,11 +825,14 @@ def startup_event():
     import threading
     threading.Thread(target=run_background_sync, daemon=True).start()
     threading.Thread(target=run_auto_db_backup, daemon=True).start()
+    try:
+        yield
+    finally:
+        if scheduler.running:
+            scheduler.shutdown()
 
-@app.on_event("shutdown")
-def shutdown_event():
-    if scheduler.running:
-        scheduler.shutdown()
+
+app.router.lifespan_context = lifespan
 
 # --- CUSTOM JINJA FILTERS ---
 def format_currency(value):
@@ -3163,13 +3194,8 @@ def admin_login(request: Request, username: str = Form(...), password: str = For
             admin_pass.value = hash_password(password)
             db.commit()
 
-        # Thiết lập session token động
-        import secrets
-        session_token = secrets.token_urlsafe(32)
-        expiry_time = int(time.time()) + (86400 * 7) # Hết hạn sau 7 ngày
-
-        update_config(db, "admin_session_id", session_token)
-        update_config(db, "admin_session_expiry", str(expiry_time))
+        # Thiết lập session token động (hỗ trợ đa phiên thiết bị)
+        session_token = create_admin_session(db, username, max_age_seconds=86400 * 7)
 
         with _rate_limit_lock:
             _rate_limit_store.pop(("admin_login", _client_ip(request)), None)
@@ -3186,8 +3212,7 @@ def admin_login(request: Request, username: str = Form(...), password: str = For
 def admin_logout(request: Request, db: Session = Depends(get_db)):
     """Đăng xuất Admin; chỉ phiên Admin hiện hành mới được phép revoke session phía server."""
     if get_admin_session(request, db):
-        update_config(db, "admin_session_id", "")
-        update_config(db, "admin_session_expiry", "0")
+        revoke_admin_session(db, request.cookies.get(COOKIE_NAME))
     response = RedirectResponse("/admin", status_code=303)
     response.delete_cookie(key=COOKIE_NAME)
     return response
@@ -3618,10 +3643,9 @@ def update_admin_security(
     try:
         update_config(db, "admin_username", new_username)
         update_config(db, "admin_password_hash", hash_password(new_password))
-        update_config(db, "admin_session_id", "")
-        update_config(db, "admin_session_expiry", "0")
+        revoke_all_admin_sessions(db)
         
-        # Buộc đăng xuất và vô hiệu hóa cả session phía server.
+        # Buộc đăng xuất và vô hiệu hóa tất cả session phía server.
         response = RedirectResponse("/admin?success=Cập nhật tài khoản Admin thành công. Vui lòng đăng nhập lại.", status_code=303)
         response.delete_cookie(key=COOKIE_NAME)
         return response
@@ -4279,38 +4303,134 @@ def upload_restore_backup_endpoint(
             except Exception:
                 pass
 
-@app.post("/admin/force-sync-all-athletes")
-def force_sync_all_athletes_endpoint(request: Request, db: Session = Depends(get_db)):
-    """API đồng bộ lại và gán lại hoạt động cho toàn bộ VĐV đã liên kết Strava."""
+_force_sync_lock = __import__("threading").Lock()
+_force_sync_state = {
+    "running": False,
+    "status": "idle",
+    "started_at": None,
+    "finished_at": None,
+    "total": 0,
+    "processed": 0,
+    "success_count": 0,
+    "failed_count": 0,
+    "message": "",
+    "error": None,
+}
+
+
+def _snapshot_force_sync_state() -> dict:
+    with _force_sync_lock:
+        return dict(_force_sync_state)
+
+
+def _run_force_sync_all_athletes_job() -> None:
+    from backend.sync_engine import sync_single_athlete_all_events
+
+    def _work():
+        job_db = SessionLocal()
+        try:
+            athletes = job_db.query(Athlete).filter(Athlete.strava_refresh_token != None).all()
+            total = len(athletes)
+            with _force_sync_lock:
+                _force_sync_state["total"] = total
+
+            success_count = 0
+            failed_count = 0
+            for idx, athlete in enumerate(athletes, 1):
+                try:
+                    sync_single_athlete_all_events(job_db, athlete)
+                    success_count += 1
+                except Exception as athlete_err:
+                    job_db.rollback()
+                    failed_count += 1
+                    print(f"Force Sync Admin: Error syncing {athlete.full_name}: {athlete_err}")
+                with _force_sync_lock:
+                    _force_sync_state["processed"] = idx
+                    _force_sync_state["success_count"] = success_count
+                    _force_sync_state["failed_count"] = failed_count
+                if idx < total:
+                    time.sleep(0.5)
+            return {
+                "total": total,
+                "success_count": success_count,
+                "failed_count": failed_count,
+            }
+        finally:
+            job_db.close()
+
+    try:
+        acquired, result = run_serialized_maintenance(_work)
+        with _force_sync_lock:
+            _force_sync_state["running"] = False
+            _force_sync_state["finished_at"] = int(time.time())
+            if not acquired:
+                _force_sync_state["status"] = "busy"
+                _force_sync_state["error"] = "Đang có tiến trình đồng bộ khác đang chạy. Vui lòng thử lại sau."
+                _force_sync_state["message"] = ""
+            else:
+                res = result or {}
+                total = res.get("total", 0)
+                ok = res.get("success_count", 0)
+                _force_sync_state["status"] = "success"
+                _force_sync_state["error"] = None
+                _force_sync_state["message"] = (
+                    f"Đã quét và đồng bộ lại thành công cho {ok}/{total} VĐV đã liên kết. "
+                    "Các hoạt động bị gán nhầm đã được chuyển về đúng chủ sở hữu."
+                )
+    except Exception as exc:
+        with _force_sync_lock:
+            _force_sync_state["running"] = False
+            _force_sync_state["finished_at"] = int(time.time())
+            _force_sync_state["status"] = "error"
+            _force_sync_state["error"] = f"Lỗi hệ thống: {exc}"
+            _force_sync_state["message"] = ""
+
+
+@app.get("/admin/force-sync-all-athletes/status")
+def force_sync_all_athletes_status(request: Request, db: Session = Depends(get_db)):
+    """Trả về trạng thái tiến trình quét đồng bộ toàn bộ VĐV chạy nền."""
     admin_session = get_admin_session(request, db)
     if not admin_session:
         return JSONResponse(status_code=401, content={"error": "Chưa đăng nhập admin"})
-        
-    from backend.sync_engine import sync_single_athlete_all_events
-    import time
-    
-    try:
-        athletes = db.query(Athlete).filter(Athlete.strava_refresh_token != None).all()
-        success_count = 0
-        
-        for athlete in athletes:
-            try:
-                sync_single_athlete_all_events(db, athlete)
-                success_count += 1
-                time.sleep(0.5) # Nghỉ ngắn tránh rate limit
-            except Exception as athlete_err:
-                db.rollback()
-                print(f"Force Sync Admin: Error syncing {athlete.full_name}: {athlete_err}")
-                
-        return JSONResponse(content={
-            "status": "success",
-            "message": f"Đã quét và đồng bộ lại thành công cho {success_count}/{len(athletes)} VĐV đã liên kết. Các hoạt động bị gán nhầm đã được chuyển về đúng chủ sở hữu."
+    return JSONResponse(content=_snapshot_force_sync_state())
+
+
+@app.post("/admin/force-sync-all-athletes")
+def force_sync_all_athletes_endpoint(request: Request, db: Session = Depends(get_db)):
+    """Khởi chạy quét đồng bộ lại toàn bộ VĐV ở chế độ nền có khóa tuần tự."""
+    admin_session = get_admin_session(request, db)
+    if not admin_session:
+        return JSONResponse(status_code=401, content={"error": "Chưa đăng nhập admin"})
+
+    with _force_sync_lock:
+        if _force_sync_state["running"]:
+            return JSONResponse(
+                status_code=409,
+                content={"status": "busy", "error": "Tiến trình quét đồng bộ VĐV đang chạy.", **_force_sync_state},
+            )
+        _force_sync_state.update({
+            "running": True,
+            "status": "running",
+            "started_at": int(time.time()),
+            "finished_at": None,
+            "total": db.query(Athlete).filter(Athlete.strava_refresh_token != None).count(),
+            "processed": 0,
+            "success_count": 0,
+            "failed_count": 0,
+            "message": "Đang bắt đầu quét và đồng bộ lại toàn bộ VĐV...",
+            "error": None,
         })
-    except Exception as e:
-        return JSONResponse(content={
-            "status": "error",
-            "error": f"Lỗi hệ thống: {str(e)}"
-        })
+
+    import threading
+    threading.Thread(target=_run_force_sync_all_athletes_job, daemon=True).start()
+    return JSONResponse(
+        status_code=202,
+        content={
+            **_snapshot_force_sync_state(),
+            "status": "started",
+            "message": "Đã bắt đầu quét và đồng bộ lại toàn bộ VĐV ở chế độ nền.",
+        },
+    )
 
 @app.post("/admin/fix-timezone")
 def fix_timezone_endpoint(request: Request, db: Session = Depends(get_db)):
@@ -6560,19 +6680,12 @@ def admin_delete_event(event_id: int, request: Request, db: Session = Depends(ge
             
         # Xóa các file ảnh đại diện trên đĩa
         if event.banner_image:
-            path = event.banner_image.lstrip("/")
-            if os.path.exists(path) and "static/uploads/" in path:
-                try: os.remove(path)
-                except: pass
-                
+            safe_remove_upload(event.banner_image)
+
         # Xóa ảnh gallery trên đĩa
         if event.gallery_images:
-            paths = event.gallery_images.split(",")
-            for p in paths:
-                p_clean = p.lstrip("/")
-                if os.path.exists(p_clean) and "static/uploads/" in p_clean:
-                    try: os.remove(p_clean)
-                    except: pass
+            for p in event.gallery_images.split(","):
+                safe_remove_upload(p)
                     
         db.delete(event)
         db.commit()
@@ -6641,27 +6754,19 @@ async def admin_edit_event(
                 upload_dir = "static/uploads"
                 os.makedirs(upload_dir, exist_ok=True)
                 file_path = os.path.join(upload_dir, filename)
-                with open(file_path, "wb") as f:
-                    content = await banner_file.read()
-                    f.write(content)
-                
+                content = await banner_file.read()
+                save_optimized_image(content, file_path)
+
                 # Xóa banner cũ
                 if event.banner_image:
-                    old_path = event.banner_image.lstrip("/")
-                    if os.path.exists(old_path) and "static/uploads/" in old_path:
-                        try: os.remove(old_path)
-                        except: pass
+                    safe_remove_upload(event.banner_image)
                 event.banner_image = f"/static/uploads/{filename}"
-                
+
         # 2. Xử lý album ảnh gallery
         # Nếu chọn KHÔNG giữ ảnh cũ, xóa tất cả các ảnh cũ khỏi đĩa trước khi lưu ảnh mới
         if not keep_existing_gallery and event.gallery_images:
-            paths = event.gallery_images.split(",")
-            for p in paths:
-                p_clean = p.lstrip("/")
-                if os.path.exists(p_clean) and "static/uploads/" in p_clean:
-                    try: os.remove(p_clean)
-                    except: pass
+            for p in event.gallery_images.split(","):
+                safe_remove_upload(p)
             event.gallery_images = ""
 
         # Upload các ảnh gallery mới
@@ -6680,8 +6785,7 @@ async def admin_edit_event(
                         os.makedirs(upload_dir, exist_ok=True)
                         file_path = os.path.join(upload_dir, filename)
                         content = await g_file.read()
-                        with open(file_path, "wb") as f:
-                            f.write(content)
+                        save_optimized_image(content, file_path)
                         new_gallery_paths.append(f"/static/uploads/{filename}")
                         idx += 1
                         
@@ -6893,15 +6997,11 @@ async def admin_edit_competition(
                 upload_dir = "static/uploads"
                 os.makedirs(upload_dir, exist_ok=True)
                 file_path = os.path.join(upload_dir, filename)
-                with open(file_path, "wb") as f:
-                    content = await banner_file.read()
-                    f.write(content)
+                content = await banner_file.read()
+                save_optimized_image(content, file_path)
                 # Xóa banner cũ nếu có
                 if comp.banner_image:
-                    old_path = comp.banner_image.lstrip("/")
-                    if os.path.exists(old_path) and "static/uploads/" in old_path:
-                        try: os.remove(old_path)
-                        except: pass
+                    safe_remove_upload(comp.banner_image)
                 comp.banner_image = f"/static/uploads/{filename}"
         
         # Cập nhật khung viền avatar riêng nếu có tải lên mới
@@ -6944,10 +7044,7 @@ def admin_delete_competition(comp_id: int, request: Request, db: Session = Depen
     try:
         # Xóa banner trên đĩa
         if comp.banner_image:
-            path = comp.banner_image.lstrip("/")
-            if os.path.exists(path) and "static/uploads/" in path:
-                try: os.remove(path)
-                except: pass
+            safe_remove_upload(comp.banner_image)
         
         # 1. Hủy liên kết hoạt động thuộc giải chạy này bằng cách đặt event_id = None
         db.query(Activity).filter(Activity.event_id == comp_id).update({Activity.event_id: None}, synchronize_session=False)
@@ -7372,15 +7469,29 @@ async def api_submit_support(request: Request, db: Session = Depends(get_db)):
         return JSONResponse(status_code=429, content={"status": "error", "message": "Bạn gửi phản hồi quá nhanh. Vui lòng thử lại sau."})
     try:
         data = await request.json()
-        athlete_name = data.get("athlete_name", "").strip()
-        contact_info = data.get("contact_info", "").strip()
-        content = data.get("content", "").strip()
-        
-        if not content:
-            return JSONResponse(status_code=400, content={"status": "error", "message": "Nội dung phản hồi không được để trống."})
-        if len(content) > 5000 or len(athlete_name) > 200 or len(contact_info) > 300:
-            return JSONResponse(status_code=400, content={"status": "error", "message": "Nội dung phản hồi vượt quá giới hạn cho phép."})
-            
+    except Exception:
+        return JSONResponse(status_code=400, content={"status": "error", "message": "Dữ liệu JSON không hợp lệ."})
+
+    if not isinstance(data, dict):
+        return JSONResponse(status_code=400, content={"status": "error", "message": "Định dạng dữ liệu phản hồi không hợp lệ."})
+
+    raw_athlete = data.get("athlete_name")
+    raw_contact = data.get("contact_info")
+    raw_content = data.get("content")
+    for field_val in (raw_athlete, raw_contact, raw_content):
+        if field_val is not None and not isinstance(field_val, str):
+            return JSONResponse(status_code=400, content={"status": "error", "message": "Trường dữ liệu phải là chuỗi ký tự."})
+
+    athlete_name = (raw_athlete or "").strip()
+    contact_info = (raw_contact or "").strip()
+    content = (raw_content or "").strip()
+
+    if not content:
+        return JSONResponse(status_code=400, content={"status": "error", "message": "Nội dung phản hồi không được để trống."})
+    if len(content) > 5000 or len(athlete_name) > 200 or len(contact_info) > 300:
+        return JSONResponse(status_code=400, content={"status": "error", "message": "Nội dung phản hồi vượt quá giới hạn cho phép."})
+
+    try:
         ticket = SupportTicket(
             athlete_name=athlete_name,
             contact_info=contact_info,
@@ -7391,9 +7502,10 @@ async def api_submit_support(request: Request, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(ticket)
         return {"status": "success", "message": "Gửi phản hồi thành công! Cảm ơn bạn đã đóng góp ý kiến."}
-    except Exception as e:
+    except Exception as exc:
         db.rollback()
-        return JSONResponse(status_code=500, content={"status": "error", "message": f"Lỗi hệ thống: {str(e)}"})
+        print(f"Support ticket save error: {exc}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": "Lỗi hệ thống khi lưu phản hồi. Vui lòng thử lại sau."})
 
 # --- ATHLETE CONNECTION STATUS API ---
 @app.get("/api/athlete/status/{athlete_id}")
@@ -7520,13 +7632,34 @@ def admin_delete_support(ticket_id: int, request: Request, db: Session = Depends
         db.rollback()
         return JSONResponse(status_code=500, content={"error": f"Lỗi khi xóa: {str(e)}"})
 
+def _check_database_ready():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True, None
+    except Exception as exc:
+        print(f"Readiness DB check failed: {exc}")
+        return False, "database_unavailable"
+
+
 # SSO-PLATFORM-STANDARDIZER-START
 # Managed by SSO Platform. Keep business logic outside this block.
 _SSO_PLATFORM_DEPENDENCIES = []
 
 def _sso_platform_dependency_rows():
     import os as _os
-    return [{**d, "configured": bool(d.get("base_url_env") and _os.getenv(d["base_url_env"]))} for d in _SSO_PLATFORM_DEPENDENCIES]
+    db_ok, db_err = _check_database_ready()
+    rows = [{
+        "name": "database",
+        "required": True,
+        "configured": True,
+        "healthy": db_ok,
+        **({"error": db_err} if db_err else {}),
+    }]
+    for d in _SSO_PLATFORM_DEPENDENCIES:
+        configured = bool(d.get("base_url_env") and _os.getenv(d["base_url_env"]))
+        rows.append({**d, "configured": configured, "healthy": configured})
+    return rows
 
 @app.get("/healthz")
 def _sso_platform_healthz():
@@ -7535,19 +7668,25 @@ def _sso_platform_healthz():
 @app.get("/readyz")
 def _sso_platform_readyz():
     rows = _sso_platform_dependency_rows()
-    missing = [d for d in rows if d.get("required") and not d.get("configured")]
-    if missing:
-        from fastapi.responses import JSONResponse
+    unready = [
+        d for d in rows
+        if d.get("required") and (not d.get("configured") or not d.get("healthy", True))
+    ]
+    if unready:
         return JSONResponse(status_code=503, content={"status": "not_ready", "service": "sso-hc", "dependencies": rows})
     return {"status": "ready", "service": "sso-hc", "dependencies": rows}
 
 @app.get("/api/platform/v1/dependencies")
 def _sso_platform_dependencies():
     rows = _sso_platform_dependency_rows()
-    ok = all((not d.get("required")) or d.get("configured") for d in rows)
+    ok = all(
+        (not d.get("required")) or (d.get("configured") and d.get("healthy", True))
+        for d in rows
+    )
     return {"status": "ok" if ok else "degraded", "dependencies": rows}
 # SSO-PLATFORM-STANDARDIZER-END
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)
+    port = int(os.getenv("PORT", "8008"))
+    uvicorn.run("backend.main:app", host="127.0.0.1", port=port, reload=True)

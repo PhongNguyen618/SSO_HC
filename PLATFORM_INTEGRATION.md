@@ -1,9 +1,8 @@
 # Platform Integration
 
-<!-- PLATFORM-ADOPTION-DRAFT: review capability declarations before Integration Ready -->
-
 - App ID: `sso-hc`
-- Current bootstrap state: `LEGACY/REVIEW REQUIRED`
+- Public host: `ssohc.ppt-sso.com`
+- Upstream: `http://127.0.0.1:8082` (Docker host port `8082` -> container `8000`; local `run.bat` -> `8008`)
 
 ## AI rules
 
@@ -11,14 +10,17 @@
 - Do not infer API paths or token values from another repository.
 - Confirm every `provides`/`consumes` entry before activation.
 
-## Detected dependency hints (not authoritative)
+## Platform endpoints implemented
 
-- none detected
+- `GET /healthz`: liveness probe (`{"status": "ok", "service": "sso-hc"}`).
+- `GET /readyz`: fail-closed readiness probe checking database connectivity (`SELECT 1`); returns `503` when unavailable.
+- `GET /api/platform/v1/dependencies`: dependency status summary including required `database` check.
 
 ## Provides
 
-- TODO: declare only versioned APIs actually implemented by this project.
+- Platform health/readiness/dependency endpoints (`/healthz`, `/readyz`, `/api/platform/v1/dependencies`).
+- Standalone sport club web app & Strava OAuth/webhook integration (no versioned cross-repo service capability exported).
 
 ## Consumes
 
-- TODO: confirm the hints above against Platform catalog.
+- none (standalone application behind SSO Platform ingress; integrates directly with external Strava API).

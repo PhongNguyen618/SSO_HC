@@ -520,15 +520,23 @@
                                         <i class="fa-solid fa-circle-check"></i> Đã liên kết
                                     </span>
                                 ` : `
-                                    <a href="javascript:void(0)" onclick="confirmOAuthLink('${r.auth_url}', '${escapeHtml(r.full_name)}', '${escapeHtml(r.department)}')" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #ff5e36 0%, #ff9a3c 100%); border: none; padding: 0.35rem 0.7rem; font-size: 0.75rem; font-weight: 700; border-radius: 6px; text-decoration: none; color: #fff; display: inline-flex; align-items: center; gap: 0.25rem; box-shadow: 0 4px 10px rgba(255, 94, 54, 0.3);">
+                                    <button type="button" class="btn btn-primary btn-sm js-oauth-link-btn" data-auth-url="${escapeHtml(r.auth_url)}" data-full-name="${escapeHtml(r.full_name)}" data-department="${escapeHtml(r.department)}" style="background: linear-gradient(135deg, #ff5e36 0%, #ff9a3c 100%); border: none; padding: 0.35rem 0.7rem; font-size: 0.75rem; font-weight: 700; border-radius: 6px; text-decoration: none; color: #fff; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; box-shadow: 0 4px 10px rgba(255, 94, 54, 0.3);">
                                         <i class="fa-brands fa-strava"></i> Liên kết
-                                    </a>
+                                    </button>
                                 `}
                             </div>
                         </div>
                         `;
                     });
                     resultsDiv.innerHTML = html;
+                    resultsDiv.querySelectorAll('.js-oauth-link-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const url = btn.dataset.authUrl || '';
+                            if (url.startsWith('/') || url.startsWith('https://')) {
+                                confirmOAuthLink(url, btn.dataset.fullName || '', btn.dataset.department || '');
+                            }
+                        });
+                    });
                 } else {
                     resultsDiv.innerHTML = '<p style="text-align: center; color: #ff5e36; font-size: 0.85rem; padding: 1rem;">Lỗi tìm kiếm dữ liệu.</p>';
                 }
@@ -538,7 +546,7 @@
         }
 
         function escapeHtml(text) {
-            return text
+            return String(text ?? "")
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")

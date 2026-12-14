@@ -3363,7 +3363,7 @@
                     tbody.innerHTML = `
                         <tr>
                             <td colspan="9" style="text-align: center; color: var(--color-orange); padding: 2rem;">
-                                <i class="fa-solid fa-triangle-exclamation"></i> Lỗi: ${data.error || 'Không thể tải dữ liệu'}
+                                <i class="fa-solid fa-triangle-exclamation"></i> Lỗi: ${escapeHtml(data.error || 'Không thể tải dữ liệu')}
                             </td>
                         </tr>
                     `;
@@ -3373,7 +3373,7 @@
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="9" style="text-align: center; color: var(--color-orange); padding: 2rem;">
-                            <i class="fa-solid fa-triangle-exclamation"></i> Lỗi kết nối server: ${err}
+                            <i class="fa-solid fa-triangle-exclamation"></i> Lỗi kết nối server: ${escapeHtml(err && err.message ? err.message : err)}
                         </td>
                     </tr>
                 `;
@@ -3456,7 +3456,7 @@
             
             let statusBadge = '';
             if (act.is_suspicious) {
-                statusBadge = `<span style="background: rgba(239, 83, 80, 0.15); color: #ef5350; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem;" title="${act.suspicion_reason || 'Nghi vấn gian lận'}"><i class="fa-solid fa-triangle-exclamation"></i> Nghi vấn</span>`;
+                statusBadge = `<span style="background: rgba(239, 83, 80, 0.15); color: #ef5350; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem;" title="${escapeHtml(act.suspicion_reason || 'Nghi vấn gian lận')}"><i class="fa-solid fa-triangle-exclamation"></i> Nghi vấn</span>`;
             } else {
                 statusBadge = `<span style="background: rgba(76, 175, 80, 0.15); color: #4caf50; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem;"><i class="fa-solid fa-circle-check"></i> Hợp lệ</span>`;
             }
@@ -3464,38 +3464,40 @@
             if (isDup) {
                 statusBadge += ` <span style="background: rgba(255, 111, 0, 0.15); color: #ff6f00; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; margin-top: 4px; display: inline-block;" title="Có hoạt động khác có thông số cự ly/thời gian giống hệt nhưng khác ID trong danh sách"><i class="fa-solid fa-clone"></i> Trùng lặp</span>`;
             }
-            
+
+            const actIdNum = Number(act.id) || 0;
+            const multNum = Number(act.multiplier) || 1.0;
             tr.innerHTML = `
-                <td><strong>${act.athlete_name_raw || 'Không tên'}</strong></td>
-                <td>${act.name || 'Hoạt động không tên'}</td>
-                <td><span class="badge badge-info" style="font-size:0.75rem; background: rgba(0, 188, 212, 0.15); color: #00bcd4; border: 1px solid rgba(0, 188, 212, 0.2); padding: 0.2rem 0.5rem; border-radius: 4px;">${act.sport_type || 'Run'}</span></td>
+                <td><strong>${escapeHtml(act.athlete_name_raw || 'Không tên')}</strong></td>
+                <td>${escapeHtml(act.name || 'Hoạt động không tên')}</td>
+                <td><span class="badge badge-info" style="font-size:0.75rem; background: rgba(0, 188, 212, 0.15); color: #00bcd4; border: 1px solid rgba(0, 188, 212, 0.2); padding: 0.2rem 0.5rem; border-radius: 4px;">${escapeHtml(act.sport_type || 'Run')}</span></td>
                 <td style="text-align: right; font-weight: 600;">
-                    ${(act.distance_km || 0).toFixed(2)} km
-                    ${act.multiplier && act.multiplier > 1.0 ? `
-                        <div style="font-size: 0.75rem; color: #ffc107; margin-top: 2px;" title="Hệ số nhân: x${act.multiplier} (Quãng đường gốc: ${(act.distance_km_raw || (act.distance_km / act.multiplier)).toFixed(2)} km)">
-                            <i class="fa-solid fa-bolt"></i> x${act.multiplier}
+                    ${(Number(act.distance_km) || 0).toFixed(2)} km
+                    ${multNum > 1.0 ? `
+                        <div style="font-size: 0.75rem; color: #ffc107; margin-top: 2px;" title="Hệ số nhân: x${multNum} (Quãng đường gốc: ${(Number(act.distance_km_raw) || (Number(act.distance_km) / multNum)).toFixed(2)} km)">
+                            <i class="fa-solid fa-bolt"></i> x${multNum}
                         </div>
                     ` : ''}
                 </td>
-                <td style="text-align: right;">${(act.moving_time_min || 0).toFixed(1)} m</td>
+                <td style="text-align: right;">${(Number(act.moving_time_min) || 0).toFixed(1)} m</td>
                 <td style="text-align: right; color: var(--color-primary); font-weight:600;">
-                    ${(act.kcal_burned || 0).toLocaleString('vi-VN')} KCAL
-                    ${act.multiplier && act.multiplier > 1.0 ? `
-                        <div style="font-size: 0.75rem; color: #ffc107; margin-top: 2px;" title="Hệ số nhân: x${act.multiplier} (KCAL gốc: ${(act.kcal_burned_raw || (act.kcal_burned / act.multiplier)).toFixed(1)} KCAL)">
-                            <i class="fa-solid fa-bolt"></i> x${act.multiplier}
+                    ${(Number(act.kcal_burned) || 0).toLocaleString('vi-VN')} KCAL
+                    ${multNum > 1.0 ? `
+                        <div style="font-size: 0.75rem; color: #ffc107; margin-top: 2px;" title="Hệ số nhân: x${multNum} (KCAL gốc: ${(Number(act.kcal_burned_raw) || (Number(act.kcal_burned) / multNum)).toFixed(1)} KCAL)">
+                            <i class="fa-solid fa-bolt"></i> x${multNum}
                         </div>
                     ` : ''}
                 </td>
                 <td style="text-align: center;">
-                    ${act.activity_date || ''}
-                    ${act.activity_time ? `<div style="font-size: 0.78rem; color: #00bcd4; margin-top: 2px;"><i class="fa-regular fa-clock"></i> ${act.activity_time}</div>` : ''}
+                    ${escapeHtml(act.activity_date || '')}
+                    ${act.activity_time ? `<div style="font-size: 0.78rem; color: #00bcd4; margin-top: 2px;"><i class="fa-regular fa-clock"></i> ${escapeHtml(act.activity_time)}</div>` : ''}
                 </td>
                 <td style="text-align: center;">${statusBadge}</td>
                 <td style="text-align: center;">
                     <div style="display: flex; gap: 0.3rem; justify-content: center;">
-                        <button onclick="openEditActivityModal(${index})" class="btn btn-primary btn-sm" style="padding:0.3rem 0.5rem; font-size:0.75rem;" title="Sửa hoạt động"><i class="fa-solid fa-pen-to-square"></i></button>
-                        ${act.is_suspicious ? `<button onclick="approveActivity('${act.id}')" class="btn btn-success btn-sm" style="padding:0.3rem 0.5rem; font-size:0.75rem;" title="Xác nhận hợp lệ"><i class="fa-solid fa-check"></i></button>` : ''}
-                        <button onclick="deleteActivity('${act.id}')" class="btn btn-danger btn-sm" style="padding:0.3rem 0.5rem; font-size:0.75rem;" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
+                        <button onclick="openEditActivityModal(${Number(index)})" class="btn btn-primary btn-sm" style="padding:0.3rem 0.5rem; font-size:0.75rem;" title="Sửa hoạt động"><i class="fa-solid fa-pen-to-square"></i></button>
+                        ${act.is_suspicious ? `<button onclick="approveActivity(${actIdNum})" class="btn btn-success btn-sm" style="padding:0.3rem 0.5rem; font-size:0.75rem;" title="Xác nhận hợp lệ"><i class="fa-solid fa-check"></i></button>` : ''}
+                        <button onclick="deleteActivity(${actIdNum})" class="btn btn-danger btn-sm" style="padding:0.3rem 0.5rem; font-size:0.75rem;" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
                     </div>
                 </td>
             `;
@@ -3723,11 +3725,12 @@
                 } else {
                     details.forEach((item, idx) => {
                         const rowId = `dedup-row-${idx}`;
+                        const deletedIdNum = Number(item.deleted.id) || 0;
                         let actionCell = '';
                         if (data.dry_run) {
                             actionCell = `
                                 <td style="text-align: center; vertical-align: middle; padding: 0.75rem 0.5rem;">
-                                    <button class="btn btn-danger btn-sm" onclick="deleteActivityInDedupModal('${item.deleted.id}', '${rowId}', this)" style="background: linear-gradient(135deg, #d90429, #ef233c); border: none; padding: 0.35rem 0.6rem; font-size: 0.7rem; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                                    <button class="btn btn-danger btn-sm" onclick="deleteActivityInDedupModal(${deletedIdNum}, '${rowId}', this)" style="background: linear-gradient(135deg, #d90429, #ef233c); border: none; padding: 0.35rem 0.6rem; font-size: 0.7rem; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
                                         <i class="fa-solid fa-trash-can"></i> Xóa
                                     </button>
                                 </td>
@@ -3736,18 +3739,18 @@
                         
                         detailsTbody.innerHTML += `
                             <tr id="${rowId}">
-                                <td style="font-weight:600; color: var(--text-color);">${item.athlete_name}</td>
+                                <td style="font-weight:600; color: var(--text-color);">${escapeHtml(item.athlete_name)}</td>
                                 <td style="color:#ff5e36; padding: 0.75rem 0.5rem;">
-                                    <strong style="display:block; margin-bottom:0.25rem;">${item.deleted.name}</strong>
-                                    <span style="font-size:0.75rem; color:var(--text-muted);">${item.deleted.distance} km | ${item.deleted.time} phút | Ngày: ${item.deleted.date}</span>
+                                    <strong style="display:block; margin-bottom:0.25rem;">${escapeHtml(item.deleted.name)}</strong>
+                                    <span style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.deleted.distance)} km | ${escapeHtml(item.deleted.time)} phút | Ngày: ${escapeHtml(item.deleted.date)}</span>
                                 </td>
                                 <td style="color:#2b9348; padding: 0.75rem 0.5rem;">
-                                    <strong style="display:block; margin-bottom:0.25rem;">${item.kept.name}</strong>
-                                    <span style="font-size:0.75rem; color:var(--text-muted);">${item.kept.distance} km | ${item.kept.time} phút | Ngày: ${item.kept.date}</span>
+                                    <strong style="display:block; margin-bottom:0.25rem;">${escapeHtml(item.kept.name)}</strong>
+                                    <span style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.kept.distance)} km | ${escapeHtml(item.kept.time)} phút | Ngày: ${escapeHtml(item.kept.date)}</span>
                                 </td>
                                 <td style="padding: 0.75rem 0.5rem;">
                                     <span class="badge" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.7rem; padding: 0.2rem 0.4rem; border-radius: 4px; display: inline-block; white-space: normal; line-height: 1.2;">
-                                        ${item.reason}
+                                        ${escapeHtml(item.reason)}
                                     </span>
                                 </td>
                                 ${actionCell}
@@ -4142,37 +4145,76 @@
     // --- FORCE SYNC ALL ATHLETES AJAX LOGIC ---
     const btnForceSync = document.getElementById('btnForceSyncAll');
     if (btnForceSync) {
+        const resetForceSyncBtn = () => {
+            btnForceSync.disabled = false;
+            btnForceSync.innerHTML = '<i class="fa-solid fa-sync"></i> Quét Lại API VĐV';
+        };
+
+        const pollForceSyncStatus = async (attempts = 0) => {
+            if (attempts > 150) {
+                resetForceSyncBtn();
+                alert('Tiến trình quét đồng bộ đang chạy nền lâu hơn dự kiến. Vui lòng tải lại trang sau ít phút.');
+                return;
+            }
+            try {
+                const statusRes = await fetch('/admin/force-sync-all-athletes/status');
+                if (statusRes.status === 401) {
+                    throw new Error('Chưa đăng nhập quyền Admin');
+                }
+                const st = await statusRes.json();
+                if (st.running) {
+                    const total = st.total || 0;
+                    const processed = st.processed || 0;
+                    btnForceSync.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét (${processed}/${total})...`;
+                    setTimeout(() => pollForceSyncStatus(attempts + 1), 2000);
+                    return;
+                }
+                resetForceSyncBtn();
+                if (st.status === 'success') {
+                    alert(st.message || 'Quét đồng bộ hoàn tất.');
+                    window.location.reload();
+                } else {
+                    alert(`Lỗi: ${st.error || 'Không thể hoàn tất đồng bộ.'}`);
+                }
+            } catch (err) {
+                resetForceSyncBtn();
+                alert(`Lỗi hệ thống: ${err.message}`);
+            }
+        };
+
         btnForceSync.addEventListener('click', function() {
             if (!confirm('Bạn có muốn quét và đồng bộ lại toàn bộ VĐV đã liên kết Strava? Quá trình này sẽ giúp gán lại các hoạt động bị gán nhầm sang đúng người.')) {
                 return;
             }
             
             btnForceSync.disabled = true;
-            btnForceSync.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang quét...';
+            btnForceSync.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang khởi tạo...';
             
             fetch('/admin/force-sync-all-athletes', {
                 method: 'POST'
             })
-            .then(response => {
+            .then(async response => {
                 if (response.status === 401) {
                     throw new Error('Chưa đăng nhập quyền Admin');
                 }
-                return response.json();
+                const data = await response.json();
+                return { statusCode: response.status, data };
             })
-            .then(data => {
-                btnForceSync.disabled = false;
-                btnForceSync.innerHTML = '<i class="fa-solid fa-sync"></i> Quét Lại API VĐV';
-                
-                if (data.status === 'success') {
+            .then(({ statusCode, data }) => {
+                if (statusCode === 202 || data.status === 'started') {
+                    btnForceSync.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét (0/${data.total || 0})...`;
+                    setTimeout(() => pollForceSyncStatus(0), 1500);
+                } else if (data.status === 'success') {
+                    resetForceSyncBtn();
                     alert(data.message);
                     window.location.reload();
                 } else {
+                    resetForceSyncBtn();
                     alert(`Lỗi: ${data.error || 'Lỗi không xác định'}`);
                 }
             })
             .catch(err => {
-                btnForceSync.disabled = false;
-                btnForceSync.innerHTML = '<i class="fa-solid fa-sync"></i> Quét Lại API VĐV';
+                resetForceSyncBtn();
                 alert(`Lỗi hệ thống: ${err.message}`);
             });
         });
@@ -5291,13 +5333,15 @@
                 // Hiển thị/Cập nhật preview ảnh banner
                 const bannerPreviewContainer = document.getElementById('rules_banner_preview_container');
                 if (bannerPreviewContainer) {
-                    if (data.banner_image) {
+                    const bannerPath = (data.banner_image || '').trim();
+                    const safeBannerUrl = (bannerPath.startsWith('/') || bannerPath.startsWith('https://')) ? escapeHtml(bannerPath) : '';
+                    if (safeBannerUrl) {
                         bannerPreviewContainer.innerHTML = `
                             <div style="margin-top: 1.2rem; border: 1px solid var(--border-color); border-radius: 10px; padding: 1rem; display: flex; align-items: center; gap: 1.2rem; background: rgba(255, 255, 255, 0.02);">
-                                <img src="${data.banner_image}" alt="Current Active Banner" style="max-height: 80px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
+                                <img src="${safeBannerUrl}" alt="Current Active Banner" style="max-height: 80px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
                                 <div style="flex: 1;">
                                     <span style="font-size: 0.85rem; color: var(--color-green); font-weight: 600; display: block; margin-bottom: 2px;"><i class="fa-solid fa-circle-check"></i> Ảnh banner hiện tại đang hoạt động</span>
-                                    <span style="font-size: 0.75rem; color: var(--text-muted); display: block; word-break: break-all; font-family: monospace;">${data.banner_image}</span>
+                                    <span style="font-size: 0.75rem; color: var(--text-muted); display: block; word-break: break-all; font-family: monospace;">${escapeHtml(bannerPath)}</span>
                                 </div>
                             </div>
                         `;
@@ -5313,13 +5357,15 @@
                 // Hiển thị/Cập nhật preview QR code group
                 const qrPreviewContainer = document.getElementById('rules_group_qr_preview_container');
                 if (qrPreviewContainer) {
-                    if (data.rules_group_qr) {
+                    const qrPath = (data.rules_group_qr || '').trim();
+                    const safeQrUrl = (qrPath.startsWith('/') || qrPath.startsWith('https://')) ? escapeHtml(qrPath) : '';
+                    if (safeQrUrl) {
                         qrPreviewContainer.innerHTML = `
                             <div style="margin-top: 1.2rem; border: 1px solid var(--border-color); border-radius: 10px; padding: 1rem; display: flex; align-items: center; gap: 1.2rem; background: rgba(255, 255, 255, 0.02); max-width: 400px;">
-                                <img src="${data.rules_group_qr}" alt="Current Group QR" style="max-height: 120px; border-radius: 6px; object-fit: contain; border: 1px solid rgba(255,255,255,0.1);">
+                                <img src="${safeQrUrl}" alt="Current Group QR" style="max-height: 120px; border-radius: 6px; object-fit: contain; border: 1px solid rgba(255,255,255,0.1);">
                                 <div style="flex: 1;">
                                     <span style="font-size: 0.85rem; color: var(--color-primary); font-weight: 600; display: block; margin-bottom: 2px;"><i class="fa-solid fa-circle-check"></i> Ảnh QR hiện tại đang hoạt động</span>
-                                    <span style="font-size: 0.75rem; color: var(--text-muted); display: block; word-break: break-all; font-family: monospace;">${data.rules_group_qr}</span>
+                                    <span style="font-size: 0.75rem; color: var(--text-muted); display: block; word-break: break-all; font-family: monospace;">${escapeHtml(qrPath)}</span>
                                 </div>
                             </div>
                         `;
@@ -5447,7 +5493,7 @@
     }
 
     function escapeHtml(text) {
-        if (!text) return '';
+        if (text === null || text === undefined) return '';
         const map = {
             '&': '&amp;',
             '<': '&lt;',
@@ -5455,7 +5501,7 @@
             '"': '&quot;',
             "'": '&#039;'
         };
-        return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        return String(text).replace(/[&<>"']/g, function(m) { return map[m]; });
     }
 
     function openAdminResolveModal(ticketId) {

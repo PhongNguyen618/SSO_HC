@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import json
 import secrets
 import time
 from typing import Optional, Tuple
@@ -13,6 +14,8 @@ from backend.database import get_db, Config
 COOKIE_NAME = "sso_hc_admin_session"
 ATHLETE_COOKIE_NAME = "sso_hc_athlete_session"
 OAUTH_NONCE_COOKIE = "sso_hc_oauth_nonce"
+ADMIN_SESSIONS_KEY = "admin_sessions"
+MAX_ADMIN_SESSIONS = 10
 PASSWORD_SCHEME = "pbkdf2_sha256"
 PASSWORD_ITERATIONS = 390000
 
@@ -147,11 +150,115 @@ def verify_oauth_state(request: Request, db: Session, state: str, expected_purpo
         return None
 
 
+def _hash_session_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _load_admin_sessions(db: Session) -> list[dict]:
+    row = db.query(Config).filter(Config.key == ADMIN_SESSIONS_KEY).first()
+    if not row or not row.value:
+        return []
+    try:
+        parsed = json.loads(row.value)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(parsed, list):
+        return []
+    now = int(time.time())
+    valid = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            continue
+        token_hash = item.get("token_hash")
+        username = item.get("username")
+        try:
+            expires_at = int(item.get("expires_at", 0))
+        except (ValueError, TypeError):
+            continue
+        if token_hash and username and expires_at >= now:
+            valid.append({
+                "token_hash": str(token_hash),
+                "username": str(username),
+                "expires_at": expires_at,
+            })
+    return valid
+
+
+def _save_admin_sessions(db: Session, sessions: list[dict]) -> None:
+    payload = json.dumps(sessions[-MAX_ADMIN_SESSIONS:], ensure_ascii=False)
+    row = db.query(Config).filter(Config.key == ADMIN_SESSIONS_KEY).first()
+    if row:
+        row.value = payload
+    else:
+        db.add(Config(key=ADMIN_SESSIONS_KEY, value=payload))
+    db.commit()
+
+
+def create_admin_session(db: Session, username: str, max_age_seconds: int = 86400 * 7) -> str:
+    """Create a new admin session token while preserving active sessions on other devices."""
+    token = secrets.token_urlsafe(32)
+    expires_at = int(time.time()) + max_age_seconds
+    sessions = _load_admin_sessions(db)
+    sessions.append({
+        "token_hash": _hash_session_token(token),
+        "username": username,
+        "expires_at": expires_at,
+    })
+    _save_admin_sessions(db, sessions)
+    return token
+
+
+def revoke_admin_session(db: Session, session_token: Optional[str]) -> bool:
+    """Revoke only the matching admin session (and matching legacy token if present)."""
+    if not session_token:
+        return False
+    revoked = False
+    target_hash = _hash_session_token(session_token)
+    sessions = _load_admin_sessions(db)
+    remaining = []
+    for item in sessions:
+        if hmac.compare_digest(item["token_hash"], target_hash):
+            revoked = True
+        else:
+            remaining.append(item)
+    if revoked:
+        _save_admin_sessions(db, remaining)
+
+    legacy_id = db.query(Config).filter(Config.key == "admin_session_id").first()
+    if legacy_id and legacy_id.value and hmac.compare_digest(session_token, legacy_id.value):
+        legacy_id.value = ""
+        legacy_exp = db.query(Config).filter(Config.key == "admin_session_expiry").first()
+        if legacy_exp:
+            legacy_exp.value = "0"
+        db.commit()
+        revoked = True
+    return revoked
+
+
+def revoke_all_admin_sessions(db: Session) -> None:
+    """Revoke every active admin session (used when changing admin credentials)."""
+    row = db.query(Config).filter(Config.key == ADMIN_SESSIONS_KEY).first()
+    if row:
+        row.value = "[]"
+    legacy_id = db.query(Config).filter(Config.key == "admin_session_id").first()
+    if legacy_id:
+        legacy_id.value = ""
+    legacy_exp = db.query(Config).filter(Config.key == "admin_session_expiry").first()
+    if legacy_exp:
+        legacy_exp.value = "0"
+    db.commit()
+
+
 def get_admin_session(request: Request, db: Session = Depends(get_db)):
     """Return the current admin username when the signed server session is valid."""
     session_token = request.cookies.get(COOKIE_NAME)
     if not session_token:
         return None
+
+    target_hash = _hash_session_token(session_token)
+    for item in _load_admin_sessions(db):
+        if hmac.compare_digest(item["token_hash"], target_hash):
+            return item["username"]
 
     admin_session_id = db.query(Config).filter(Config.key == "admin_session_id").first()
     admin_session_expiry = db.query(Config).filter(Config.key == "admin_session_expiry").first()

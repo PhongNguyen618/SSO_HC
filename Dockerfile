@@ -20,8 +20,15 @@ COPY . /app
 # Expose port uvicorn
 EXPOSE 8000
 
+# Tạo user non-root và chuẩn bị thư mục runtime
+RUN adduser --disabled-password --gecos "" appuser \
+    && mkdir -p /app/data /app/static/uploads /app/backups /app/audit \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
 # Volume cho uploads để tránh mất dữ liệu khi rebuild image
 VOLUME ["/app/data", "/app/static/uploads"]
 
 # Khởi chạy ứng dụng
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS:-127.0.0.1}\""]
