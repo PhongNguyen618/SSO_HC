@@ -22,7 +22,7 @@ load_dotenv()
 # Ví dụ: https://yourdomain.com hoặc http://localhost:8000 khi dev local
 APP_URL = os.getenv("APP_URL", "").rstrip("/")
 
-from backend.database import SessionLocal, engine, init_db, get_db, Config, Athlete, Activity, MetsRule, RewardRule, hash_password, CompetitionEvent, CompetitionRegistration, EventMultiplier, SupportTicket, HiddenRewardConfig, ArchivedEvent, get_sqlite_db_path, backup_sqlite_database, get_private_storage_dir, get_private_backup_dir, get_private_audit_log_path
+from backend.database import SessionLocal, engine, init_db, get_db, Config, Athlete, Activity, MetsRule, RewardRule, hash_password, CompetitionEvent, CompetitionRegistration, EventMultiplier, SupportTicket, HiddenRewardConfig, ArchivedEvent, get_sqlite_db_path, backup_sqlite_database, get_private_storage_dir, get_private_backup_dir, get_private_audit_log_path, safe_restrict_permissions
 from backend.calculations import get_award_info, get_multiplier_for_date, check_suspicious_activity
 from backend.sync_engine import sync_club_activities, get_config_dict, update_config, link_unlinked_activities, import_excel_files, run_serialized_maintenance
 from backend.upload_utils import safe_remove_upload, save_optimized_image
@@ -802,10 +802,7 @@ def _migrate_legacy_public_backups():
                 dest = os.path.join(private_backup_dir, f"{stem}_legacy_{int(time.time())}{ext}")
             try:
                 shutil.move(src, dest)
-                try:
-                    os.chmod(dest, 0o600)
-                except OSError:
-                    pass
+                safe_restrict_permissions(dest, 0o600)
                 print(f"Security Migration: moved public DB backup to {dest}")
             except Exception as exc:
                 print(f"Security Migration: could not move {src}: {exc}")
@@ -4245,10 +4242,7 @@ def upload_restore_backup_endpoint(
                 if total_bytes > max_upload_bytes:
                     raise ValueError("File backup vượt quá giới hạn 512 MiB.")
                 f.write(chunk)
-        try:
-            os.chmod(temp_path, 0o600)
-        except OSError:
-            pass
+        safe_restrict_permissions(temp_path, 0o600)
         if header != b"SQLite format 3\x00":
             raise ValueError("File tải lên không có định dạng SQLite hợp lệ.")
             

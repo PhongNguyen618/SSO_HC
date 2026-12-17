@@ -224,6 +224,23 @@ def get_sqlite_db_path():
         return None
     return db_name if os.path.isabs(db_name) else os.path.abspath(db_name)
 
+def safe_restrict_permissions(path: str, mode: int) -> bool:
+    """Restrict POSIX file/dir permissions only when owned by the current effective UID.
+
+    Avoids self-lockout on Docker Desktop / WSL2 bind mounts where host-mounted
+    paths report uid=0 (root) while the container runs as non-root appuser.
+    """
+    try:
+        if hasattr(os, "geteuid"):
+            st = os.stat(path)
+            if st.st_uid != os.geteuid():
+                return False
+        os.chmod(path, mode)
+        return True
+    except OSError:
+        return False
+
+
 def get_private_storage_dir(subdir: str = "") -> str:
     """Return a non-public persistent directory next to the SQLite database.
 
@@ -237,10 +254,7 @@ def get_private_storage_dir(subdir: str = "") -> str:
         base_dir = os.path.abspath(os.path.join(os.getcwd(), "data"))
     target = os.path.join(base_dir, subdir) if subdir else base_dir
     os.makedirs(target, exist_ok=True)
-    try:
-        os.chmod(target, 0o700)
-    except OSError:
-        pass
+    safe_restrict_permissions(target, 0o700)
     return target
 
 
@@ -254,10 +268,7 @@ def get_private_audit_log_path() -> str:
     if not os.path.exists(path):
         with open(path, "a", encoding="utf-8"):
             pass
-    try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+    safe_restrict_permissions(path, 0o600)
     return path
 
 
@@ -277,10 +288,7 @@ def backup_sqlite_database(destination: str) -> str:
     finally:
         dst.close()
         src.close()
-    try:
-        os.chmod(destination, 0o600)
-    except OSError:
-        pass
+    safe_restrict_permissions(destination, 0o600)
     return destination
 
 def hash_password(password: str) -> str:
