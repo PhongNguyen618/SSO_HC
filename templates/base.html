@@ -5,36 +5,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Thành tích Strava SSO_HC{% endblock %}</title>
-    <!-- Google Fonts Outfit & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Custom CSS -->
+    <!-- Custom CSS (Be Vietnam Pro local font + NSMO tokens) -->
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     {% block head %}{% endblock %}
 </head>
 <body>
     <!-- Webview Warning Banner -->
-    <div id="webviewWarningBanner" style="display: none; background: linear-gradient(135deg, #ff9a3c 0%, #ff5e36 100%); color: #0a0814; padding: 0.8rem 1.2rem; font-family: 'Outfit', sans-serif; font-size: 0.9rem; font-weight: 600; text-align: left; position: sticky; top: 0; z-index: 9999; box-shadow: 0 4px 15px rgba(0,0,0,0.3); align-items: flex-start; gap: 0.8rem;">
-        <div style="font-size: 1.5rem; line-height: 1; flex-shrink: 0;">
+    <div id="webviewWarningBanner" style="display: none; background: linear-gradient(135deg, #ff9a3c 0%, #ff5e36 100%); color: #080D14; padding: 0.65rem 1.2rem; font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.88rem; font-weight: 600; text-align: left; position: sticky; top: 0; z-index: 9999; box-shadow: 0 4px 15px rgba(0,0,0,0.3); align-items: flex-start; gap: 0.8rem;">
+        <div style="font-size: 1.35rem; line-height: 1; flex-shrink: 0;">
             <i class="fa-solid fa-triangle-exclamation" style="color: #fff;"></i>
         </div>
-        <div style="flex: 1; min-width: 0; line-height: 1.45;">
-            <strong style="color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.3); font-size: 0.95rem;">Cảnh báo: Đang mở trong ứng dụng!</strong><br>
+        <div style="flex: 1; min-width: 0; line-height: 1.4;">
+            <strong style="color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.3); font-size: 0.92rem;">Cảnh báo: Đang mở trong ứng dụng!</strong><br>
             Để tránh lỗi đăng nhập Strava bằng tài khoản Google (Lỗi 403 disallowed_useragent), vui lòng bấm vào nút **3 chấm ở góc trên bên phải** và chọn **"Mở bằng trình duyệt"** (Chrome hoặc Safari).
         </div>
-        <button onclick="document.getElementById('webviewWarningBanner').style.display='none'" style="background: none; border: none; color: #0a0814; font-size: 1.5rem; cursor: pointer; padding: 0; margin-left: 0.5rem; line-height: 1; opacity: 0.7; font-weight: bold;">
+        <button onclick="document.getElementById('webviewWarningBanner').style.display='none'" style="background: none; border: none; color: #080D14; font-size: 1.5rem; cursor: pointer; padding: 0; margin-left: 0.5rem; line-height: 1; opacity: 0.7; font-weight: bold;">
             &times;
         </button>
     </div>
-
-    <!-- Background Elements for Visual Richness -->
-    <div class="bg-blur bg-blur-1"></div>
-    <div class="bg-blur bg-blur-2"></div>
-    <div class="bg-blur bg-blur-3"></div>
 
     <!-- Navigation Header -->
     <header class="navbar">
@@ -83,15 +74,14 @@
     </div>
     <style>
     .user-auth-banner-container {
-        background: linear-gradient(90deg, rgba(255, 94, 54, 0.15) 0%, rgba(255, 154, 60, 0.15) 100%);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid rgba(255, 94, 54, 0.25);
-        padding: 0.5rem 1rem;
+        background: rgba(229, 26, 36, 0.12);
+        border-bottom: 1px solid rgba(229, 26, 36, 0.25);
+        padding: 0.35rem 1rem;
         position: relative;
         z-index: 99;
         text-align: center;
-        font-size: 0.85rem;
-        font-family: 'Outfit', sans-serif;
+        font-size: 0.82rem;
+        font-family: 'Be Vietnam Pro', sans-serif;
         color: var(--text-main);
     }
     .user-auth-banner-content {
@@ -158,7 +148,7 @@
                 {% else %}
                 <div style="text-align: center; margin-bottom: 1.5rem;">
                     <img src="/branding/LOGO_A2.png" alt="NSMO Logo" style="height: 60px; margin-bottom: 10px;">
-                    <p style="color: var(--color-primary); font-weight: 600; font-size: 1.1rem; font-family: 'Outfit', sans-serif;">THỂ LỆ GIẢI ĐẤU</p>
+                    <p style="color: var(--color-primary); font-weight: 600; font-size: 1.1rem; font-family: 'Be Vietnam Pro', sans-serif;">THỂ LỆ GIẢI ĐẤU</p>
                 </div>
                 {% endif %}
                 
@@ -402,7 +392,7 @@
     <div id="checkConnectionModal" class="support-feedback-modal-wrapper support-modal-overlay">
         <div class="support-modal-content" style="max-width: 500px;">
             <div class="support-modal-header" style="border-color: rgba(255, 94, 54, 0.2);">
-                <h3 style="color: #ff5e36; display: flex; align-items: center; gap: 0.5rem; margin: 0; font-family: 'Outfit';">
+                <h3 style="color: #ff5e36; display: flex; align-items: center; gap: 0.5rem; margin: 0; font-family: 'Be Vietnam Pro', sans-serif;">
                     <i class="fa-brands fa-strava" style="font-size: 1.4rem;"></i> Kiểm Tra Kết Nối Strava
                 </h3>
                 <button class="support-modal-close" onclick="closeCheckConnectionModal()">&times;</button>
@@ -433,11 +423,11 @@
 
     <!-- Popup Nhắc Nhở Tự Động (Smart Trigger Popup) -->
     <div id="smartReminderModal" class="support-modal-overlay" style="z-index: 1000;">
-        <div class="support-modal-content" style="max-width: 450px; text-align: center; border-color: rgba(255, 94, 54, 0.3); background: rgba(10, 8, 20, 0.95); backdrop-filter: blur(15px); padding: 2.2rem 2rem;">
+        <div class="support-modal-content" style="max-width: 450px; text-align: center; border-color: rgba(229, 26, 36, 0.35); background: #0F1722; padding: 2rem 1.8rem;">
             <div style="font-size: 3rem; color: #ff5e36; margin-bottom: 0.8rem; animation: pulse-icon 1.5s infinite ease-in-out;">
                 <i class="fa-brands fa-strava"></i>
             </div>
-            <h3 style="font-family: 'Outfit'; color: #ff5e36; font-size: 1.35rem; margin-bottom: 0.8rem; font-weight: 700;">
+            <h3 style="font-family: 'Be Vietnam Pro', sans-serif; color: #ff5e36; font-size: 1.35rem; margin-bottom: 0.8rem; font-weight: 700;">
                 {{ configs.get("user_auth_popup_title", "KẾT NỐI STRAVA CỦA BẠN!") }}
             </h3>
             <p style="font-size: 0.92rem; color: var(--text-main); line-height: 1.6; margin-bottom: 1.8rem; text-align: left; white-space: pre-line;">
@@ -644,13 +634,13 @@
     </script>
 
     <!-- Floating Quick Access Bar -->
-    <div id="quickAccessBar" style="display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000; background: rgba(10, 8, 20, 0.92); backdrop-filter: blur(20px); border-top: 1px solid rgba(143, 205, 240, 0.25); padding: 0.6rem 1rem; box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4); animation: slideUpBar 0.4s ease;">
+    <div id="quickAccessBar" style="display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000; background: rgba(15, 23, 34, 0.92); backdrop-filter: blur(20px); border-top: 1px solid rgba(143, 205, 240, 0.25); padding: 0.6rem 1rem; box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4); animation: slideUpBar 0.4s ease;">
         <div style="max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0;">
                 <div id="quickAccessAvatar" style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: #0a0814; flex-shrink: 0;"></div>
                 <div style="min-width: 0;">
                     <span style="font-size: 0.78rem; color: var(--text-muted); display: block; line-height: 1;">Xin chào</span>
-                    <span id="quickAccessName" style="font-size: 0.92rem; color: var(--text-main); font-weight: 600; font-family: 'Outfit', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 200px;"></span>
+                    <span id="quickAccessName" style="font-size: 0.92rem; color: var(--text-main); font-weight: 600; font-family: 'Be Vietnam Pro', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 200px;"></span>
                 </div>
             </div>
             <div style="display: flex; gap: 0.5rem; flex-shrink: 0;">

@@ -42,16 +42,16 @@
     {% else %}
     <div class="no-print">
     
-    <!-- Header Admin -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <div>
-            <h2 style="font-family: 'Outfit', sans-serif; font-size: 2rem; color: var(--color-primary); display: flex; align-items: center; gap: 0.6rem;">
-                <i class="fa-solid fa-gears"></i> Bảng Điều Khiển Admin <span style="font-size: 0.8rem; background: rgba(0, 188, 212, 0.15); color: #00bcd4; padding: 0.2rem 0.6rem; border-radius: 20px; font-weight: 500;" title="Thời gian Deploy: {{ DEPLOY_TIME }}">{{ APP_VERSION }}{% if DEPLOY_TIME %} ({{ DEPLOY_TIME }}){% endif %}</span>
+    <!-- Header Admin (Compact) -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div style="display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap;">
+            <h2 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.35rem; color: var(--color-primary); display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+                <i class="fa-solid fa-gears"></i> Bảng Điều Khiển Admin <span style="font-size: 0.75rem; background: rgba(0, 78, 162, 0.25); color: var(--color-primary); padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 600; border: 1px solid rgba(56, 189, 248, 0.3);" title="Thời gian Deploy: {{ DEPLOY_TIME }}">{{ APP_VERSION }}{% if DEPLOY_TIME %} ({{ DEPLOY_TIME }}){% endif %}</span>
             </h2>
-            <p style="color: var(--text-muted);">Quản trị hệ thống, cập nhật cấu hình API, quản lý vận động viên và thiết lập luật quy đổi.</p>
+            <span style="color: var(--text-muted); font-size: 0.82rem;">Quản trị hệ thống, API Strava, vận động viên &amp; quy đổi</span>
         </div>
         <form action="/admin/logout" method="POST">
-            <button type="submit" class="btn btn-secondary btn-sm" style="background: rgba(255, 94, 54, 0.1); color: #ff5e36; border-color: rgba(255, 94, 54, 0.2);">
+            <button type="submit" class="btn btn-secondary btn-sm" style="background: rgba(229, 26, 36, 0.14); color: #FCA5A5; border-color: rgba(229, 26, 36, 0.35);">
                 <i class="fa-solid fa-right-from-bracket"></i> Đăng Xuất
             </button>
         </form>
@@ -70,7 +70,7 @@
 
     {% if dup_strava_alerts %}
     <div class="alert alert-error" style="background: rgba(255, 152, 0, 0.1); color: #ff9800; border: 1px solid rgba(255, 152, 0, 0.2); margin-bottom: 1.5rem; text-align: left; padding: 1.2rem; border-radius: 8px;">
-        <h4 style="margin: 0 0 0.5rem 0; font-family: 'Outfit', sans-serif; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; color: #ff9800;">
+        <h4 style="margin: 0 0 0.5rem 0; font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; color: #ff9800;">
             <i class="fa-solid fa-triangle-exclamation"></i> Cảnh Báo Trùng Tên Hiển Thị Strava
         </h4>
         <p style="font-size: 0.85rem; margin: 0 0 0.8rem 0; line-height: 1.4; color: var(--text-color); opacity: 0.9;">
@@ -98,7 +98,7 @@
 
     {% if dup_token_alerts %}
     <div class="alert alert-error" style="background: rgba(255, 71, 87, 0.1); color: #ff4757; border: 1px solid rgba(255, 71, 87, 0.2); margin-bottom: 1.5rem; text-align: left; padding: 1.2rem; border-radius: 8px;">
-        <h4 style="margin: 0 0 0.5rem 0; font-family: 'Outfit', sans-serif; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; color: #ff4757;">
+        <h4 style="margin: 0 0 0.5rem 0; font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; color: #ff4757;">
             <i class="fa-solid fa-triangle-exclamation"></i> Cảnh Báo Trùng Lặp Token Liên Kết Strava
         </h4>
         <p style="font-size: 0.85rem; margin: 0 0 0.8rem 0; line-height: 1.4; color: var(--text-color); opacity: 0.9;">
@@ -125,129 +125,113 @@
     </div>
     {% endif %}
 
-    <!-- Quick Manual Sync Status Bar -->
-    <div class="glass-card" style="padding: 1.5rem; border-color: rgba(0, 242, 254, 0.2); background: rgba(0, 242, 254, 0.02); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
-        <div style="flex: 1; min-width: 280px;">
-            <h4 style="font-family:'Outfit', sans-serif;"><i class="fa-solid fa-rotate"></i> Đồng bộ hoạt động từ Strava</h4>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem;">Hệ thống tự động đồng bộ ngầm định kỳ. Bạn cũng có thể kích hoạt đồng bộ thủ công ngay lập tức ở đây.</p>
-            
-            <!-- Trạng thái đồng bộ tự động gần nhất -->
-            <div id="syncStatusIndicator" style="margin-top: 0.8rem; font-size: 0.82rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; text-align: left;">
-                <span style="color: var(--text-muted);"><i class="fa-solid fa-clock-rotate-left"></i> Đồng bộ gần nhất:</span>
+    <!-- Quick Manual Sync Status Bar (1-Row Compact + Progressive Disclosure for Secondary Admin Tools) -->
+    <div class="glass-card" style="padding: 0.65rem 1rem; border-color: rgba(56, 189, 248, 0.25); background: var(--bg-card); margin-bottom: 0.75rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem;">
+            <div id="syncStatusIndicator" style="font-size: 0.82rem; display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                <span style="color: var(--color-primary); font-weight: 700;"><i class="fa-solid fa-rotate"></i> Strava Sync:</span>
                 {% if configs.get("last_sync_time") %}
                     {% set sync_status = configs.get("last_sync_status", "success") %}
                     {% if sync_status == "success" %}
-                        <span class="badge" style="background: rgba(74, 222, 128, 0.1); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.2); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 600;">
-                            <i class="fa-solid fa-circle-check"></i> Thành công (+{{ configs.get("last_sync_new_count", "0") }} hoạt động)
+                        <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 600;">
+                            <i class="fa-solid fa-circle-check"></i> Thành công (+{{ configs.get("last_sync_new_count", "0") }})
                         </span>
                     {% elif sync_status == "partial" %}
-                        <span class="badge" style="background: rgba(251, 191, 36, 0.1); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.2); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 600;">
-                            <i class="fa-solid fa-triangle-exclamation"></i> Đồng bộ một phần
+                        <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 600;">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Một phần
                         </span>
                     {% else %}
-                        <span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 600;">
-                            <i class="fa-solid fa-circle-xmark"></i> Thất bại (Lỗi)
+                        <span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 600;">
+                            <i class="fa-solid fa-circle-xmark"></i> Thất bại
                         </span>
                     {% endif %}
                     <span style="color: var(--text-muted); font-size: 0.78rem;">lúc <strong>{{ configs.get("last_sync_time") }}</strong></span>
-                    
-                    {% if configs.get("last_sync_error") %}
-                        <div style="width: 100%; color: #f87171; font-size: 0.78rem; font-family: 'Be Vietnam Pro', sans-serif; background: rgba(239, 68, 68, 0.05); padding: 0.5rem 0.8rem; border-radius: 6px; border-left: 3px solid #ef4444; margin-top: 0.5rem; word-break: break-all; text-align: left; line-height: 1.4;">
-                            <strong>Chi tiết lỗi:</strong> {{ configs.get("last_sync_error") }}
-                        </div>
-                    {% endif %}
                 {% else %}
-                    <span style="color: var(--text-muted); font-style: italic;">Chưa có dữ liệu lịch sử đồng bộ.</span>
+                    <span style="color: var(--text-muted); font-style: italic;">Chưa có lịch sử đồng bộ.</span>
                 {% endif %}
             </div>
+            <div style="display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap;">
+                <button id="btnManualSync" class="btn btn-primary btn-sm" style="height: 32px; padding: 0 0.75rem; font-size: 0.8rem;">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Đồng Bộ Ngay
+                </button>
+            </div>
         </div>
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <button id="btnManualSync" class="btn btn-primary btn-sm" style="height: 38px;">
-                <i class="fa-solid fa-cloud-arrow-down"></i> Đồng Bộ Thủ Công Ngay
-            </button>
-            <button id="btnFixTimezone" class="btn btn-secondary btn-sm" style="height: 38px; border-color: #ff9f43; color: #ff9f43;">
-                <i class="fa-solid fa-clock"></i> Sửa Lệch Giờ UTC
-            </button>
-            <button id="btnUnlinkMismatched" class="btn btn-secondary btn-sm" style="height: 38px; border-color: #ff3366; color: #ff3366;">
-                <i class="fa-solid fa-unlink"></i> Dọn Liên Kết Sai
-            </button>
-            <button id="btnCleanupOldIds" class="btn btn-secondary btn-sm" style="height: 38px; border-color: #9b59b6; color: #9b59b6;">
-                <i class="fa-solid fa-broom"></i> Dọn ID Số Cũ
-            </button>
-            <button id="btnRestoreBackup" class="btn btn-secondary btn-sm" style="height: 38px; border-color: #2ecc71; color: #2ecc71;">
-                <i class="fa-solid fa-file-import"></i> Khôi Phục Dữ Liệu Lịch Sử
-            </button>
-            <button id="btnForceSyncAll" class="btn btn-secondary btn-sm" style="height: 38px; border-color: #9b59b6; color: #9b59b6;">
-                <i class="fa-solid fa-sync"></i> Quét Lại API VĐV
-            </button>
-            <button id="btnUploadRestore" class="btn btn-secondary btn-sm" style="height: 38px; border-color: #3498db; color: #3498db;">
-                <i class="fa-solid fa-cloud-arrow-up"></i> Tải Lên & Khôi Phục DB
-            </button>
-            <input type="file" id="uploadBackupInput" accept=".db" style="display: none;">
+        {% if configs.get("last_sync_time") and configs.get("last_sync_error") %}
+        <div style="width: 100%; color: #f87171; font-size: 0.78rem; font-family: 'Be Vietnam Pro', sans-serif; background: rgba(239, 68, 68, 0.08); padding: 0.4rem 0.75rem; border-radius: 6px; border-left: 3px solid #ef4444; margin-top: 0.45rem; word-break: break-all;">
+            <strong>Chi tiết lỗi:</strong> {{ configs.get("last_sync_error") }}
         </div>
-    </div>
+        {% endif %}
 
-    <!-- Export Excel Data Bar -->
-    <div class="glass-card" style="padding: 1.5rem; border-color: rgba(60, 186, 146, 0.2); background: rgba(60, 186, 146, 0.02); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
-        <div>
-            <h4 style="font-family:'Outfit', sans-serif; color: var(--color-green);"><i class="fa-solid fa-file-excel"></i> Xuất Báo Cáo Kết Quả Giải Chạy (Excel)</h4>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem;">Tải về file Excel chứa đầy đủ kết quả BXH cá nhân, hiệu suất phòng ban và thành tích theo bộ môn.</p>
-        </div>
-        <div style="display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.35rem;">
-                <label for="excel_start" style="font-size: 0.85rem; color: var(--text-muted);">Từ ngày</label>
-                <input type="date" id="excel_start" class="form-control" onclick="this.showPicker()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; width: 140px; background: rgba(10, 8, 20, 0.8); cursor: pointer;">
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.35rem;">
-                <label for="excel_end" style="font-size: 0.85rem; color: var(--text-muted);">Đến ngày</label>
-                <input type="date" id="excel_end" class="form-control" onclick="this.showPicker()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; width: 140px; background: rgba(10, 8, 20, 0.8); cursor: pointer;">
-            </div>
-            <button onclick="downloadExcelReport()" class="btn btn-secondary btn-sm" style="border-color: var(--color-green); color: var(--color-green); display: inline-flex; align-items: center; gap: 0.4rem; height: 36px; padding: 0 1rem;">
-                <i class="fa-solid fa-file-arrow-down"></i> Tải Báo Cáo Excel
-            </button>
-        </div>
-    </div>
+        <details style="margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px solid var(--border-color);">
+            <summary style="cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); user-select: none;">
+                <i class="fa-solid fa-toolbox"></i> Công cụ bảo trì, Xuất Excel &amp; Nạp dữ liệu Excel (Nhấn để mở)
+            </summary>
+            <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-top: 0.65rem;">
+                <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                    <button id="btnFixTimezone" class="btn btn-secondary btn-sm" style="height: 32px; border-color: #ff9f43; color: #ff9f43;">
+                        <i class="fa-solid fa-clock"></i> Sửa Lệch Giờ UTC
+                    </button>
+                    <button id="btnUnlinkMismatched" class="btn btn-secondary btn-sm" style="height: 32px; border-color: #ff3366; color: #ff3366;">
+                        <i class="fa-solid fa-unlink"></i> Dọn Liên Kết Sai
+                    </button>
+                    <button id="btnCleanupOldIds" class="btn btn-secondary btn-sm" style="height: 32px; border-color: #60A5FA; color: #60A5FA;">
+                        <i class="fa-solid fa-broom"></i> Dọn ID Số Cũ
+                    </button>
+                    <button id="btnRestoreBackup" class="btn btn-secondary btn-sm" style="height: 32px; border-color: #10B981; color: #10B981;">
+                        <i class="fa-solid fa-file-import"></i> Khôi Phục Dữ Liệu Lịch Sử
+                    </button>
+                    <button id="btnForceSyncAll" class="btn btn-secondary btn-sm" style="height: 32px; border-color: #38BDF8; color: #38BDF8;">
+                        <i class="fa-solid fa-sync"></i> Quét Lại API VĐV
+                    </button>
+                    <button id="btnUploadRestore" class="btn btn-secondary btn-sm" style="height: 32px; border-color: #3498db; color: #3498db;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Tải Lên &amp; Khôi Phục DB
+                    </button>
+                    <input type="file" id="uploadBackupInput" accept=".db" style="display: none;">
+                </div>
 
-    <!-- Historical Excel Data Import Bar -->
-    <div class="glass-card" style="padding: 1.5rem; border-color: rgba(249, 191, 190, 0.3); background: rgba(249, 191, 190, 0.02); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
-        <div style="flex: 1; min-width: 300px;">
-            <h4 style="font-family:'Outfit', sans-serif; color: var(--color-secondary);"><i class="fa-solid fa-file-excel"></i> Nạp Dữ Liệu Excel Thành Tích</h4>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem;">Tải lên trực tiếp một hoặc nhiều tệp Excel, hoặc chọn cả thư mục chứa các tệp Excel để nạp thành tích ngày vào hệ thống.</p>
-        </div>
-        <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center;">
-            <!-- Chọn giải đấu đích -->
-            <div style="display: flex; align-items: center; gap: 0.4rem;">
-                <label for="importExcelEventId" style="color: var(--text-muted); font-size: 0.85rem; white-space: nowrap;">Nạp vào Giải:</label>
-                <select id="importExcelEventId" class="form-control" style="width: 220px; background: rgba(10, 8, 20, 0.8); border: 1px solid rgba(255,255,255,0.15); color: var(--text-main); height: 38px; padding: 0 0.5rem; border-radius: 6px; font-size: 0.85rem;">
-                    {% if all_competitions %}
-                        {% for comp in all_competitions %}
-                            <option value="{{ comp.id }}">{{ comp.title }}</option>
-                        {% endfor %}
-                    {% else %}
-                        <option value="">Không có giải đấu nào</option>
-                    {% endif %}
-                </select>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.5rem 0.75rem; background: #080D14; border: 1px solid var(--border-color); border-radius: 8px;">
+                    <span style="font-size: 0.82rem; font-weight: 600; color: var(--color-green);"><i class="fa-solid fa-file-excel"></i> Xuất Báo Cáo Excel:</span>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                        <label for="excel_start" style="font-size: 0.78rem; color: var(--text-muted);">Từ</label>
+                        <input type="date" id="excel_start" class="form-control" onclick="this.showPicker()" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; width: 130px; height: 32px;">
+                        <label for="excel_end" style="font-size: 0.78rem; color: var(--text-muted);">Đến</label>
+                        <input type="date" id="excel_end" class="form-control" onclick="this.showPicker()" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; width: 130px; height: 32px;">
+                        <button onclick="downloadExcelReport()" class="btn btn-secondary btn-sm" style="border-color: var(--color-green); color: var(--color-green); height: 32px; padding: 0 0.75rem;">
+                            <i class="fa-solid fa-file-arrow-down"></i> Tải Excel
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.5rem 0.75rem; background: #080D14; border: 1px solid var(--border-color); border-radius: 8px;">
+                    <span style="font-size: 0.82rem; font-weight: 600; color: var(--color-secondary);"><i class="fa-solid fa-file-excel"></i> Nạp Dữ Liệu Excel:</span>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                        <select id="importExcelEventId" class="form-control" style="width: 190px; height: 32px; padding: 0 0.5rem; font-size: 0.8rem;">
+                            {% if all_competitions %}
+                                {% for comp in all_competitions %}
+                                    <option value="{{ comp.id }}">{{ comp.title }}</option>
+                                {% endfor %}
+                            {% else %}
+                                <option value="">Không có giải đấu nào</option>
+                            {% endif %}
+                        </select>
+                        <input type="file" id="importExcelFilesInput" accept=".xlsx" multiple style="display: none;" onchange="uploadHistoricalExcel(this.files)">
+                        <input type="file" id="importExcelFolderInput" accept=".xlsx" multiple webkitdirectory directory style="display: none;" onchange="uploadHistoricalExcel(this.files)">
+                        <button type="button" onclick="document.getElementById('importExcelFilesInput').click()" class="btn btn-secondary btn-sm" style="height: 32px;">
+                            <i class="fa-solid fa-file-excel"></i> Chọn tệp Excel...
+                        </button>
+                        <button type="button" onclick="document.getElementById('importExcelFolderInput').click()" class="btn btn-secondary btn-sm" style="height: 32px;">
+                            <i class="fa-solid fa-folder-open"></i> Chọn thư mục...
+                        </button>
+                    </div>
+                </div>
             </div>
-            
-            <!-- Input file ẩn để chọn nhiều file -->
-            <input type="file" id="importExcelFilesInput" accept=".xlsx" multiple style="display: none;" onchange="uploadHistoricalExcel(this.files)">
-            <!-- Input file ẩn để chọn thư mục -->
-            <input type="file" id="importExcelFolderInput" accept=".xlsx" multiple webkitdirectory directory style="display: none;" onchange="uploadHistoricalExcel(this.files)">
-            
-            <button type="button" onclick="document.getElementById('importExcelFilesInput').click()" class="btn btn-secondary btn-sm" style="border-color: var(--color-secondary); color: var(--text-main); height: 38px; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <i class="fa-solid fa-file-excel"></i> Chọn các tệp Excel...
-            </button>
-            
-            <button type="button" onclick="document.getElementById('importExcelFolderInput').click()" class="btn btn-secondary btn-sm" style="border-color: var(--color-secondary); color: var(--text-main); height: 38px; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <i class="fa-solid fa-folder-open"></i> Chọn cả thư mục...
-            </button>
-        </div>
+        </details>
     </div>
 
     <!-- Alert: Unregistered Strava Athletes -->
     {% if unlinked_athletes %}
     <div class="glass-card" style="border-color: rgba(255, 94, 54, 0.3); background: rgba(255, 94, 54, 0.02); margin-bottom: 2rem; padding: 1.5rem;">
-        <h4 style="font-family:'Outfit', sans-serif; color: #ff5e36; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+        <h4 style="font-family:'Be Vietnam Pro', sans-serif; color: #ff5e36; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
             <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.2rem;"></i> Cảnh Báo: Phát hiện thành viên Strava chưa đăng ký Web App
         </h4>
         <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
@@ -341,19 +325,19 @@
                         
                         <div class="form-group">
                             <label for="sync_method">Phương thức đồng bộ</label>
-                            <select id="sync_method" name="sync_method" class="form-control" style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
+                            <select id="sync_method" name="sync_method" class="form-control" style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
                                 <option value="api" {% if configs.get("sync_method", "api") == "api" %}selected{% endif %}>Sử dụng API Strava chính thức (OAuth)</option>
                                 <option value="scraper" {% if configs.get("sync_method", "api") == "scraper" %}selected{% endif %}>Sử dụng Cào dữ liệu Web (Scraper - Cần cookie)</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <label for="strava_cookie">Strava Session Cookie (_strava4_session)</label>
-                            <textarea id="strava_cookie" name="strava_cookie" class="form-control" rows="2" placeholder="Dán giá trị cookie _strava4_session tại đây..." style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.5rem; width: 100%; resize: vertical; font-family: inherit;">{{ configs.get("strava_cookie", "") }}</textarea>
+                            <textarea id="strava_cookie" name="strava_cookie" class="form-control" rows="2" placeholder="Dán giá trị cookie _strava4_session tại đây..." style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.5rem; width: 100%; resize: vertical; font-family: inherit;">{{ configs.get("strava_cookie", "") }}</textarea>
                         </div>
                         
                         <!-- HƯỚNG DẪN LẤY THÔNG SỐ -->
                         <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; margin-top: 1rem;">
-                            <h5 style="color: var(--color-primary); font-family: 'Outfit'; margin-bottom: 0.5rem; font-size: 0.9rem;">
+                            <h5 style="color: var(--color-primary); font-family: 'Be Vietnam Pro'; margin-bottom: 0.5rem; font-size: 0.9rem;">
                                 <i class="fa-solid fa-circle-info"></i> Hướng dẫn lấy thông số Strava:
                             </h5>
                             <ul style="color: var(--text-muted); font-size: 0.8rem; padding-left: 1.2rem; line-height: 1.5; list-style-type: decimal;">
@@ -364,7 +348,7 @@
                         </div>
                         
                         <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem; margin-top: 1.5rem;">
-                            <h4 style="font-family:'Outfit'; margin-bottom:0.5rem;"><i class="fa-brands fa-strava" style="color: #ff5e36;"></i> Trạng thái Ủy Quyền OAuth</h4>
+                            <h4 style="font-family:'Be Vietnam Pro'; margin-bottom:0.5rem;"><i class="fa-brands fa-strava" style="color: #ff5e36;"></i> Trạng thái Ủy Quyền OAuth</h4>
                             {% if configs.strava_refresh_token %}
                             <p style="color: var(--color-green); font-weight:600; font-size:0.9rem;"><i class="fa-solid fa-circle-check"></i> Đã kết nối với tài khoản Strava Admin.</p>
                             {% else %}
@@ -381,37 +365,37 @@
                         <h3 class="admin-section-title">Thông Báo Liên Kết Strava Cho VĐV</h3>
                         <div class="form-group">
                             <label for="user_auth_banner_show">Hiển thị thông báo trên web</label>
-                            <select id="user_auth_banner_show" name="user_auth_banner_show" class="form-control" style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
+                            <select id="user_auth_banner_show" name="user_auth_banner_show" class="form-control" style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
                                 <option value="true" {% if configs.get("user_auth_banner_show") == "true" %}selected{% endif %}>Bật - Hiển thị banner chữ chạy nổi bật</option>
                                 <option value="false" {% if configs.get("user_auth_banner_show") != "true" %}selected{% endif %}>Tắt - Ẩn banner thông báo</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <label for="user_auth_banner_text">Nội dung thông báo hiển thị (Chạy chữ)</label>
-                            <textarea id="user_auth_banner_text" name="user_auth_banner_text" class="form-control" rows="2" placeholder="Ví dụ: Chú ý: Các VĐV chưa liên kết Strava vui lòng kết nối tài khoản ngay!" style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.5rem; width: 100%; resize: vertical; font-family: inherit;">{{ configs.get("user_auth_banner_text", "⚠️ Chú ý: Các VĐV chưa liên kết Strava vui lòng click vào đây để kết nối tài khoản ngay!") }}</textarea>
+                            <textarea id="user_auth_banner_text" name="user_auth_banner_text" class="form-control" rows="2" placeholder="Ví dụ: Chú ý: Các VĐV chưa liên kết Strava vui lòng kết nối tài khoản ngay!" style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.5rem; width: 100%; resize: vertical; font-family: inherit;">{{ configs.get("user_auth_banner_text", "⚠️ Chú ý: Các VĐV chưa liên kết Strava vui lòng click vào đây để kết nối tài khoản ngay!") }}</textarea>
                         </div>
                         
                         <!-- Cấu hình Popup Nhắc Nhở Thông Minh -->
                         <div style="border-top: 1px solid rgba(255,255,255,0.08); margin-top: 1.5rem; padding-top: 1.2rem;">
-                            <h4 style="font-family: 'Outfit'; color: var(--color-orange); margin-bottom: 1rem; font-size: 1rem;"><i class="fa-solid fa-window-restore"></i> Cấu hình Popup Nhắc Nhở Thông Minh</h4>
+                            <h4 style="font-family: 'Be Vietnam Pro'; color: var(--color-orange); margin-bottom: 1rem; font-size: 1rem;"><i class="fa-solid fa-window-restore"></i> Cấu hình Popup Nhắc Nhở Thông Minh</h4>
                             <div class="form-group">
                                 <label for="user_auth_popup_show">Tự động hiện popup to nhắc nhở VĐV chưa liên kết</label>
-                                <select id="user_auth_popup_show" name="user_auth_popup_show" class="form-control" style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
+                                <select id="user_auth_popup_show" name="user_auth_popup_show" class="form-control" style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
                                     <option value="true" {% if configs.get("user_auth_popup_show") == "true" %}selected{% endif %}>Bật - Hiện popup màu cam nổi bật</option>
                                     <option value="false" {% if configs.get("user_auth_popup_show") != "true" %}selected{% endif %}>Tắt - Ẩn popup nhắc nhở</option>
                                 </select>
                             </div>
                             <div class="form-group">
                                 <label for="user_auth_popup_title">Tiêu đề của Popup</label>
-                                <input type="text" id="user_auth_popup_title" name="user_auth_popup_title" class="form-control" value="{{ configs.get('user_auth_popup_title', 'KẾT NỐI STRAVA CỦA BẠN!') }}" style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
+                                <input type="text" id="user_auth_popup_title" name="user_auth_popup_title" class="form-control" value="{{ configs.get('user_auth_popup_title', 'KẾT NỐI STRAVA CỦA BẠN!') }}" style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
                             </div>
                             <div class="form-group">
                                 <label for="user_auth_popup_desc">Nội dung mô tả chi tiết của Popup</label>
-                                <textarea id="user_auth_popup_desc" name="user_auth_popup_desc" class="form-control" rows="3" style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.5rem; width: 100%; resize: vertical; font-family: inherit;">{{ configs.get("user_auth_popup_desc", "Chào bạn! Hệ thống nhận thấy bạn chưa hoàn tất liên kết Strava cá nhân. Hãy liên kết ngay để các hoạt động chạy bộ/đi bộ được tự động ghi nhận chính xác 100% lên bảng thành tích.") }}</textarea>
+                                <textarea id="user_auth_popup_desc" name="user_auth_popup_desc" class="form-control" rows="3" style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.5rem; width: 100%; resize: vertical; font-family: inherit;">{{ configs.get("user_auth_popup_desc", "Chào bạn! Hệ thống nhận thấy bạn chưa hoàn tất liên kết Strava cá nhân. Hãy liên kết ngay để các hoạt động chạy bộ/đi bộ được tự động ghi nhận chính xác 100% lên bảng thành tích.") }}</textarea>
                             </div>
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label for="user_auth_popup_cooldown">Thời gian chờ hiện lại (nếu bấm "Nhắc tôi sau")</label>
-                                <select id="user_auth_popup_cooldown" name="user_auth_popup_cooldown" class="form-control" style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
+                                <select id="user_auth_popup_cooldown" name="user_auth_popup_cooldown" class="form-control" style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); height: 38px; border-radius: 6px; padding: 0 0.5rem; width: 100%;">
                                     <option value="1" {% if configs.get("user_auth_popup_cooldown") == "1" %}selected{% endif %}>1 tiếng</option>
                                     <option value="3" {% if configs.get("user_auth_popup_cooldown") == "3" %}selected{% endif %}>3 tiếng</option>
                                     <option value="6" {% if configs.get("user_auth_popup_cooldown") == "6" %}selected{% endif %}>6 tiếng</option>
@@ -424,7 +408,7 @@
                             
                             <div class="form-group" style="margin-top: 1.2rem; margin-bottom: 0;">
                                 <label for="zalo_group_qr_file">Hình ảnh mã QR Group Zalo hỗ trợ (Tùy chọn)</label>
-                                <input type="file" id="zalo_group_qr_file" name="zalo_group_qr_file" accept="image/*" class="form-control" style="background: rgba(10, 8, 20, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.35rem 0.5rem; width: 100%;">
+                                <input type="file" id="zalo_group_qr_file" name="zalo_group_qr_file" accept="image/*" class="form-control" style="background: rgba(15, 23, 34, 0.8); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.35rem 0.5rem; width: 100%;">
                                 <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.3rem;">
                                     Tải lên ảnh QR nhóm Zalo hỗ trợ để VĐV quét tham gia trực tiếp trên popup nhắc nhở.
                                 </small>
@@ -704,7 +688,7 @@
             <div style="display: flex; align-items: center; gap: 0.8rem;">
                 <img src="/branding/LOGO_A2.png" style="height: 60px; width: auto; object-fit: contain;" alt="Logo Trung tâm">
                 <div>
-                    <h2 style="margin: 0; font-size: 1.15rem; font-family: 'Outfit', sans-serif; font-weight: 800; color: #111111; letter-spacing: 0.5px; text-transform: uppercase;">Trung tâm Điều độ Hệ thống điện miền Nam</h2>
+                    <h2 style="margin: 0; font-size: 1.15rem; font-family: 'Be Vietnam Pro', sans-serif; font-weight: 800; color: #111111; letter-spacing: 0.5px; text-transform: uppercase;">Trung tâm Điều độ Hệ thống điện miền Nam</h2>
                     <p style="margin: 2px 0 0 0; font-size: 0.75rem; color: #555555; font-weight: bold; text-transform: uppercase; letter-spacing: 0.3px;">
                         {% if selected_event %}{{ selected_event.title }}{% else %}Giải chạy bộ phong trào SSO HC{% endif %}
                     </p>
@@ -719,7 +703,7 @@
         <div style="display: flex; justify-content: flex-end; margin-bottom: 1.5rem;">
             <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); padding: 0.4rem 1rem; border-radius: 8px;">
                 <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-muted); margin: 0; white-space: nowrap;">Xem thống kê giải:</label>
-                <select class="form-control" onchange="window.location.href='/admin?event_id=' + this.value + '#tab-analytics'" style="background: rgba(10, 8, 20, 0.8); border: 1px solid var(--border-color); color: var(--text-color); padding: 0.2rem 0.5rem; height: auto; font-size: 0.85rem; width: auto; min-width: 180px;">
+                <select class="form-control" onchange="window.location.href='/admin?event_id=' + this.value + '#tab-analytics'" style="background: rgba(15, 23, 34, 0.8); border: 1px solid var(--border-color); color: var(--text-color); padding: 0.2rem 0.5rem; height: auto; font-size: 0.85rem; width: auto; min-width: 180px;">
                     <option value="" {% if not selected_event_id %}selected{% endif %}>Hiển thị tất cả giải đấu (Tổng quan)</option>
                     {% for comp in all_competitions %}
                     <option value="{{ comp.id }}" {% if selected_event_id == comp.id %}selected{% endif %}>{{ comp.title }} (ID: {{ comp.id }})</option>
@@ -818,7 +802,7 @@
             <!-- Biểu đồ Xu hướng Calo (Line Chart) -->
             <div class="glass-card" style="background: rgba(255,255,255,0.01); margin-bottom: 0; padding: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-                    <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; color: var(--color-primary); display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+                    <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.1rem; color: var(--color-primary); display: flex; align-items: center; gap: 0.5rem; margin: 0;">
                         <i class="fa-solid fa-chart-line"></i> Xu Hướng Calo Tiêu Thụ Toàn Công Ty
                     </h4>
                     <!-- Toggle Buttons -->
@@ -835,7 +819,7 @@
             
             <!-- Biểu đồ Phân bổ Bộ môn (Doughnut Chart) -->
             <div class="glass-card" style="background: rgba(255,255,255,0.01); margin-bottom: 0; padding: 1.5rem;">
-                <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; color: var(--color-secondary); margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.1rem; color: var(--color-secondary); margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-solid fa-chart-pie"></i> Cơ Cấu Đóng Góp Năng Lượng Theo Bộ Môn
                 </h4>
                 <div style="position: relative; height: 280px; width: 100%; display: flex; align-items: center; justify-content: center;">
@@ -850,7 +834,7 @@
         {% if selected_event_id and stats_data.sport_table is defined %}
         <div id="print-divider-1" class="print-page-break" style="margin-top: 2rem; border-top: 2px solid rgba(143, 205, 240, 0.15); padding-top: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-                <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; color: var(--color-primary); display: flex; align-items: center; gap: 0.6rem; margin: 0;">
+                <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.3rem; color: var(--color-primary); display: flex; align-items: center; gap: 0.6rem; margin: 0;">
                     <i class="fa-solid fa-clipboard-list"></i> Báo Cáo Sơ Kết Chi Tiết
                 </h3>
                 <div style="display: flex; gap: 0.6rem;" class="no-print">
@@ -872,7 +856,7 @@
             <!-- SECTION 0: Phân tích theo Đối tượng -->
             {% if stats_data.groups is defined %}
             <div id="card-compare-groups" class="glass-card" style="background: rgba(255,255,255,0.01); padding: 1.5rem; margin-bottom: 1.5rem;">
-                <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #8FCDF0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; color: #8FCDF0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
                     <span style="display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fa-solid fa-users-gear"></i> Phân Tích Thống Kê Theo Đối Tượng (Khối SSO vs Ngoài SSO)
                     </span>
@@ -929,7 +913,7 @@
 
             <!-- SECTION 1: Thống kê theo Môn thể thao -->
             <div id="card-sport-stats" class="glass-card" style="background: rgba(255,255,255,0.01); padding: 1.5rem; margin-bottom: 1.5rem;">
-                <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #ffc107; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; color: #ffc107; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
                     <span style="display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fa-solid fa-table-list"></i> Thống Kê Theo Môn Thể Thao
                     </span>
@@ -1003,7 +987,7 @@
 
             <!-- SECTION 2: BXH Chạy bộ + Đi bộ -->
             <div id="card-run-walk-ranking" class="glass-card" style="background: rgba(255,255,255,0.01); padding: 1.5rem; margin-bottom: 1.5rem;">
-                <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #8FCDF0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; color: #8FCDF0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
                     <span style="display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fa-solid fa-person-running"></i> Bảng Xếp Hạng Chạy & Đi Bộ (Top 5)
                     </span>
@@ -1015,7 +999,7 @@
                 <div class="print-grid-vertical">
                     {% for gender in ["Nam", "Nữ"] %}
                     <div>
-                        <h5 style="font-family: 'Outfit', sans-serif; font-size: 0.95rem; color: {% if gender == 'Nam' %}#4CAF50{% else %}#E91E63{% endif %}; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.8rem; font-weight: 600;">
+                        <h5 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.95rem; color: {% if gender == 'Nam' %}#4CAF50{% else %}#E91E63{% endif %}; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.8rem; font-weight: 600;">
                             <i class="fa-solid fa-{% if gender == 'Nam' %}mars{% else %}venus{% endif %}"></i> Hạng mục {{ gender }}
                         </h5>
                         {% if stats_data.run_walk_top and stats_data.run_walk_top[gender] %}
@@ -1060,7 +1044,7 @@
 
             <!-- SECTION 2.5: BXH Tổng VĐV Nội Bộ SSO (Theo kCal) -->
             <div id="card-sso-kcal-ranking" class="glass-card" style="background: rgba(255,255,255,0.01); padding: 1.5rem; margin-bottom: 1.5rem;">
-                <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #ffc107; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; color: #ffc107; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
                     <span style="display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fa-solid fa-trophy"></i> 🏆 BXH Tổng VĐV Nội Bộ SSO (Theo kCal - Top 10)
                     </span>
@@ -1072,7 +1056,7 @@
                 <div class="print-grid-vertical">
                     {% for gender in ["Nam", "Nữ"] %}
                     <div>
-                        <h5 style="font-family: 'Outfit', sans-serif; font-size: 0.92rem; color: {% if gender == 'Nam' %}#4CAF50{% else %}#E91E63{% endif %}; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.8rem; font-weight: 600;">
+                        <h5 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.92rem; color: {% if gender == 'Nam' %}#4CAF50{% else %}#E91E63{% endif %}; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.8rem; font-weight: 600;">
                             <i class="fa-solid fa-{% if gender == 'Nam' %}mars{% else %}venus{% endif %}"></i> Hạng mục {{ gender }} (Nội bộ SSO)
                         </h5>
                         {% if stats_data.sso_kcal_top and stats_data.sso_kcal_top[gender] %}
@@ -1116,7 +1100,7 @@
 
             <!-- SECTION 3: BXH Phòng ban -->
             <div id="card-dept-ranking" class="glass-card" style="background: rgba(255,255,255,0.01); padding: 1.5rem; margin-bottom: 1.5rem;">
-                <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #20c997; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; color: #20c997; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
                     <span style="display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fa-solid fa-building"></i> 🏢 Bảng Xếp Hạng Phòng Ban
                         <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 400; margin-left: 0.5rem;">(Xếp theo {{ 'TB KM/người' if stats_data.metric == 'distance' else 'TB KCAL/người' }})</span>
@@ -1168,7 +1152,7 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
                 <!-- SECTION 4: Tiền thưởng theo Phòng ban -->
                 <div id="card-reward-dept" class="glass-card no-print" style="background: rgba(255,255,255,0.01); padding: 1.5rem; margin-bottom: 0;">
-                    <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #e91e63; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                    <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; color: #e91e63; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
                         <i class="fa-solid fa-money-bill-wave"></i> 💰 Tiền Thưởng Theo Phòng Ban
                     </h4>
                     {% if stats_data.reward_by_dept %}
@@ -1217,7 +1201,7 @@
 
                 <!-- SECTION 5: Tỷ lệ tham gia -->
                 <div class="glass-card" style="background: rgba(255,255,255,0.01); padding: 1.5rem; margin-bottom: 0;">
-                    <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #8FCDF0; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                    <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; color: #8FCDF0; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
                         <i class="fa-solid fa-chart-bar"></i> 📊 Tỷ Lệ Tham Gia Các Đơn Vị
                     </h4>
                     {% if stats_data.participation %}
@@ -1371,12 +1355,12 @@
                 
                 <div style="display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap;">
                     <div style="position: relative;">
-                        <input type="text" id="athleteSearchInput" placeholder="Tìm tên, phòng ban, Strava..." onkeyup="filterAthleteTable()" style="background: rgba(10, 8, 20, 0.8); border: 1px solid var(--border-color); color: var(--text-color); padding: 0.35rem 0.6rem 0.35rem 2rem; border-radius: 6px; font-size: 0.85rem; width: 220px;" autocomplete="off">
+                        <input type="text" id="athleteSearchInput" placeholder="Tìm tên, phòng ban, Strava..." onkeyup="filterAthleteTable()" style="background: rgba(15, 23, 34, 0.8); border: 1px solid var(--border-color); color: var(--text-color); padding: 0.35rem 0.6rem 0.35rem 2rem; border-radius: 6px; font-size: 0.85rem; width: 220px;" autocomplete="off">
                         <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: var(--text-muted);"></i>
                     </div>
                     <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); padding: 0.4rem 1rem; border-radius: 8px;">
                         <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-muted); margin: 0; white-space: nowrap;">Giải đấu đang lọc:</label>
-                        <select class="form-control" onchange="window.location.href='/admin?event_id=' + this.value + '#tab-athletes'" style="background: rgba(10, 8, 20, 0.8); border: 1px solid var(--border-color); color: var(--text-color); padding: 0.2rem 0.5rem; height: auto; font-size: 0.85rem; width: auto; min-width: 180px;">
+                        <select class="form-control" onchange="window.location.href='/admin?event_id=' + this.value + '#tab-athletes'" style="background: rgba(15, 23, 34, 0.8); border: 1px solid var(--border-color); color: var(--text-color); padding: 0.2rem 0.5rem; height: auto; font-size: 0.85rem; width: auto; min-width: 180px;">
                             <option value="" {% if not selected_event_id %}selected{% endif %}>Hiển thị tất cả giải đấu</option>
                             {% for comp in all_competitions %}
                             <option value="{{ comp.id }}" {% if selected_event_id == comp.id %}selected{% endif %}>{{ comp.title }} (ID: {{ comp.id }})</option>
@@ -1486,7 +1470,7 @@
                 
                 <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); padding: 0.3rem 0.8rem; border-radius: 8px;">
                     <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-muted); margin: 0; white-space: nowrap;">Giải đấu:</label>
-                    <select class="form-control event-config-select" data-type="activities" onchange="loadConfigForEvent(this, 'activities')" style="background: rgba(10, 8, 20, 0.8); border: 1px solid var(--border-color); color: var(--text-color); padding: 0.2rem 0.5rem; height: auto; font-size: 0.85rem; width: auto; min-width: 180px; margin-bottom: 0;">
+                    <select class="form-control event-config-select" data-type="activities" onchange="loadConfigForEvent(this, 'activities')" style="background: rgba(15, 23, 34, 0.8); border: 1px solid var(--border-color); color: var(--text-color); padding: 0.2rem 0.5rem; height: auto; font-size: 0.85rem; width: auto; min-width: 180px; margin-bottom: 0;">
                         <option value="" {% if not selected_event_id %}selected{% endif %}>Hiển thị tất cả giải đấu</option>
                         {% for comp in all_competitions %}
                         <option value="{{ comp.id }}" {% if selected_event_id == comp.id %}selected{% endif %}>{{ comp.title }} (ID: {{ comp.id }})</option>
@@ -1676,7 +1660,7 @@
             body, html {
                 background: #ffffff !important;
                 color: #111111 !important;
-                font-family: 'Outfit', 'Be Vietnam Pro', sans-serif !important;
+                font-family: 'Be Vietnam Pro', 'Be Vietnam Pro', sans-serif !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -1895,7 +1879,7 @@
             margin-bottom: 1rem;
         }
         .modal-title {
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Be Vietnam Pro', sans-serif;
             font-size: 1.15rem;
             font-weight: 600;
             color: var(--color-primary);
@@ -2640,7 +2624,7 @@
                 </div>
             </form>
             <div id="migrate-result-container" class="glass-card" style="display: none; margin-top: 1rem; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px;">
-                <h4 style="font-family: 'Outfit'; font-size: 0.95rem; margin-bottom: 0.5rem; color: var(--color-primary);">Kết quả thực thi:</h4>
+                <h4 style="font-family: 'Be Vietnam Pro'; font-size: 0.95rem; margin-bottom: 0.5rem; color: var(--color-primary);">Kết quả thực thi:</h4>
                 <pre id="migrate-result-output" style="font-family: monospace; font-size: 0.82rem; white-space: pre-wrap; margin: 0; color: #fff; line-height: 1.4;"></pre>
             </div>
         </div>
@@ -2677,7 +2661,7 @@
                 </div>
             </form>
             <div id="merge-result-container" class="glass-card" style="display: none; margin-top: 1rem; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px;">
-                <h4 style="font-family: 'Outfit'; font-size: 0.95rem; margin-bottom: 0.5rem; color: var(--color-primary);">Kết quả thực thi:</h4>
+                <h4 style="font-family: 'Be Vietnam Pro'; font-size: 0.95rem; margin-bottom: 0.5rem; color: var(--color-primary);">Kết quả thực thi:</h4>
                 <pre id="merge-result-output" style="font-family: monospace; font-size: 0.82rem; white-space: pre-wrap; margin: 0; color: #fff; line-height: 1.4;"></pre>
             </div>
         </div>
@@ -3109,7 +3093,7 @@
                 Toàn bộ dữ liệu của giải chạy (vận động viên, thành tích hoạt động, quy chế, phần thưởng) được lưu trữ trong tệp cơ sở dữ liệu SQLite cục bộ trên máy chủ VPS.
             </p>
             
-            <a href="/admin/db/backup/download" class="btn btn-primary" style="width: 100%; margin-top: 1.2rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: var(--color-green); border-color: var(--color-green); text-decoration: none; font-weight: bold; font-family: 'Outfit', sans-serif;">
+            <a href="/admin/db/backup/download" class="btn btn-primary" style="width: 100%; margin-top: 1.2rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: var(--color-green); border-color: var(--color-green); text-decoration: none; font-weight: bold; font-family: 'Be Vietnam Pro', sans-serif;">
                 <i class="fa-solid fa-file-arrow-down"></i> Tải Bản Sao Lưu (.db) Về Máy
             </a>
             
@@ -4694,7 +4678,7 @@
 
     // Tự động chuyển đổi màu và font nhãn biểu đồ Chart.js khi in ấn
     window.addEventListener('beforeprint', () => {
-        const brandFont = "'Outfit', 'Be Vietnam Pro', sans-serif";
+        const brandFont = "'Be Vietnam Pro', 'Be Vietnam Pro', sans-serif";
         if (adminKcalChartInstance) {
             // Line Chart ticks, grids & font
             adminKcalChartInstance.options.scales.x.ticks.color = '#111111';
@@ -4941,7 +4925,7 @@
                     data: sportKcal,
                     backgroundColor: backgroundColors.slice(0, sportLabels.length),
                     borderWidth: 2,
-                    borderColor: 'rgba(9, 6, 21, 0.8)'
+                    borderColor: 'rgba(15, 23, 34, 0.8)'
                 }]
             },
             options: {
@@ -5687,49 +5671,52 @@
     }
 
     // Submit handler for Admin Resolve form
-    document.getElementById('adminResolveForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const msg = document.getElementById('adminResolveMsg');
-        msg.style.display = 'none';
+    const adminResolveFormEl = document.getElementById('adminResolveForm');
+    if (adminResolveFormEl) {
+        adminResolveFormEl.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('adminResolveMsg');
+            msg.style.display = 'none';
 
-        const ticketId = document.getElementById('adminResolveTicketId').value;
-        const status = document.getElementById('adminResolveStatus').value;
-        const notes = document.getElementById('adminResolveNotes').value.trim();
+            const ticketId = document.getElementById('adminResolveTicketId').value;
+            const status = document.getElementById('adminResolveStatus').value;
+            const notes = document.getElementById('adminResolveNotes').value.trim();
 
-        try {
-            const response = await fetch(`/admin/api/support/${ticketId}/resolve`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    status: status,
-                    admin_notes: notes
-                })
-            });
+            try {
+                const response = await fetch(`/admin/api/support/${ticketId}/resolve`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        status: status,
+                        admin_notes: notes
+                    })
+                });
 
-            const result = await response.json();
-            if (response.ok) {
-                msg.className = 'support-form-msg success';
-                msg.textContent = 'Lưu thông tin thành công!';
-                msg.style.display = 'block';
-                
-                // Tải lại danh sách sau 1 giây và đóng modal
-                setTimeout(() => {
-                    closeAdminResolveModal();
-                    loadSupportTickets();
-                }, 1000);
-            } else {
+                const result = await response.json();
+                if (response.ok) {
+                    msg.className = 'support-form-msg success';
+                    msg.textContent = 'Lưu thông tin thành công!';
+                    msg.style.display = 'block';
+                    
+                    // Tải lại danh sách sau 1 giây và đóng modal
+                    setTimeout(() => {
+                        closeAdminResolveModal();
+                        loadSupportTickets();
+                    }, 1000);
+                } else {
+                    msg.className = 'support-form-msg error';
+                    msg.textContent = result.error || 'Cập nhật thất bại.';
+                    msg.style.display = 'block';
+                }
+            } catch (err) {
                 msg.className = 'support-form-msg error';
-                msg.textContent = result.error || 'Cập nhật thất bại.';
+                msg.textContent = 'Lỗi kết nối mạng: ' + err.message;
                 msg.style.display = 'block';
             }
-        } catch (err) {
-            msg.className = 'support-form-msg error';
-            msg.textContent = 'Lỗi kết nối mạng: ' + err.message;
-            msg.style.display = 'block';
-        }
-    });
+        });
+    }
 
     async function deleteSupportTicket(ticketId) {
         if (!confirm('Bạn có chắc chắn muốn XÓA phản hồi này vĩnh viễn không?')) {

@@ -9,7 +9,7 @@
     <!-- Hộp thoại xác nhận cập nhật khi trùng tên hiển thị Strava -->
     {% if already_exists %}
     <div class="glass-card" style="border-color: rgba(244, 142, 145, 0.4); background: rgba(244, 142, 145, 0.03); padding: 1.8rem; margin-bottom: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-        <h3 style="color: var(--color-orange); font-family: 'Outfit'; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+        <h3 style="color: var(--color-orange); font-family: 'Be Vietnam Pro'; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
             <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.3rem;"></i> Tên Strava Đã Được Đăng Ký!
         </h3>
         <p style="font-size: 0.95rem; margin-bottom: 1rem; line-height: 1.5; color: var(--text-main);">
@@ -71,7 +71,7 @@
         <!-- Bước 1: Quét mã QR tham gia Câu lạc bộ (Nếu có QR cấu hình) -->
         {% if app_configs.rules_group_qr %}
         <div class="glass-card" style="background: rgba(40, 167, 69, 0.05); border: 1px solid rgba(40, 167, 69, 0.2); text-align: center; padding: 1.8rem; margin-bottom: 1.5rem; border-radius: 12px; animation: fadeInUp 0.5s ease;">
-            <h3 style="font-family: 'Outfit'; color: var(--color-green); margin-bottom: 0.8rem; font-size: 1.2rem;">
+            <h3 style="font-family: 'Be Vietnam Pro'; color: var(--color-green); margin-bottom: 0.8rem; font-size: 1.2rem;">
                 <span style="background: var(--color-green); color: #fff; padding: 2px 8px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; margin-right: 6px; vertical-align: middle;">BƯỚC 1</span>
                 Tham Gia Nhóm / Câu Lạc Bộ Strava
             </h3>
@@ -91,7 +91,7 @@
 
         <!-- Bước 2: Liên kết uỷ quyền cá nhân -->
         <div class="glass-card" style="background: rgba(255, 94, 54, 0.05); border: 1px solid rgba(255, 94, 54, 0.3); text-align: center; padding: 2rem; margin-bottom: 2rem; border-radius: 12px; animation: fadeInUp 0.5s ease;">
-            <h3 style="font-family: 'Outfit'; color: #ff5e36; margin-bottom: 0.8rem; font-size: 1.3rem;">
+            <h3 style="font-family: 'Be Vietnam Pro'; color: #ff5e36; margin-bottom: 0.8rem; font-size: 1.3rem;">
                 {% if app_configs.rules_group_qr %}
                 <span style="background: #ff5e36; color: #fff; padding: 2px 8px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; margin-right: 6px; vertical-align: middle;">BƯỚC 2</span>
                 {% endif %}
@@ -138,7 +138,7 @@
         <!-- Trường hợp không cần uỷ quyền cá nhân, chỉ hiện QR Group Zalo/Strava -->
         {% if app_configs.rules_group_qr %}
         <div class="glass-card" style="background: rgba(40, 167, 69, 0.05); border: 1px solid rgba(40, 167, 69, 0.2); text-align: center; padding: 1.8rem; margin-bottom: 2rem; border-radius: 12px; animation: fadeInUp 0.5s ease;">
-            <h3 style="font-family: 'Outfit'; color: var(--color-green); margin-bottom: 0.8rem; font-size: 1.2rem;">
+            <h3 style="font-family: 'Be Vietnam Pro'; color: var(--color-green); margin-bottom: 0.8rem; font-size: 1.2rem;">
                 <i class="fa-solid fa-users"></i> Bước Tiếp Theo: Tham Gia Nhóm Giải Chạy
             </h3>
             <p style="font-size: 0.92rem; margin-bottom: 1.2rem; color: var(--text-main); line-height: 1.5;">
@@ -157,7 +157,7 @@
         <!-- Hỗ trợ / Group Zalo nếu có cấu hình -->
         {% if app_configs.get("zalo_group_qr") %}
         <div class="glass-card" style="background: rgba(0, 104, 255, 0.03); border: 1px solid rgba(0, 104, 255, 0.15); text-align: center; padding: 1.5rem; margin-bottom: 2.0rem; border-radius: 12px; animation: fadeInUp 0.5s ease;">
-            <h3 style="font-family: 'Outfit'; color: #0068ff; margin-bottom: 0.6rem; font-size: 1.15rem;">
+            <h3 style="font-family: 'Be Vietnam Pro'; color: #0068ff; margin-bottom: 0.6rem; font-size: 1.15rem;">
                 <i class="fa-solid fa-comments"></i> Hỗ Trợ Kỹ Thuật (Group Zalo)
             </h3>
             <p style="font-size: 0.88rem; margin-bottom: 1rem; color: var(--text-main); line-height: 1.5;">

@@ -6,76 +6,110 @@
 <style>
     .sort-btn-group {
         display: flex;
-        background: rgba(255, 255, 255, 0.05);
-        padding: 0.2rem;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #080D14;
+        padding: 0.15rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
         gap: 0.2rem;
     }
     .sort-btn {
         background: transparent;
         border: none;
-        color: #9ca3af;
-        padding: 0.5rem 1rem;
-        font-size: 0.85rem;
+        color: var(--text-muted);
+        padding: 0.35rem 0.75rem;
+        font-size: 0.8rem;
         font-weight: 600;
         cursor: pointer;
-        border-radius: 8px;
+        border-radius: 6px;
         transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         display: flex;
         align-items: center;
-        gap: 0.4rem;
+        gap: 0.35rem;
     }
     .sort-btn:hover {
         color: #fff;
-        background: rgba(255, 255, 255, 0.03);
+        background: rgba(56, 189, 248, 0.08);
     }
     .sort-btn.active {
-        background: var(--color-primary, #00adb5);
+        background: var(--nsmo-blue, #004EA2);
         color: #fff !important;
-        box-shadow: 0 4px 12px rgba(0, 173, 181, 0.25);
+        box-shadow: 0 2px 8px rgba(0, 78, 162, 0.35);
     }
     .leaderboard-header-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 1.5rem;
+        margin-bottom: 0.6rem;
         flex-wrap: wrap;
-        gap: 1rem;
+        gap: 0.75rem;
     }
 
     .chart-container-index {
         position: relative;
-        height: 380px;
+        height: 340px;
         width: 100%;
-        margin-top: 1rem;
+        margin-top: 0.75rem;
     }
     
-    /* Hero Showcase Layout */
+    /* Compact Result-First Hero Strip */
     .hero-showcase {
-        margin-bottom: 2.5rem;
+        margin-bottom: 0.5rem;
         display: flex;
         flex-direction: column;
-        gap: 1.5rem;
+        gap: 0.4rem;
     }
     
     .main-hero-banner {
-        min-height: 380px !important;
+        min-height: 52px !important;
     }
     
     .hero-banner-content {
         position: relative;
         z-index: 3;
-        padding: 2.5rem;
-        max-width: 80%;
+        padding: 0.45rem 1rem;
+        max-width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+    .hero-main-left {
+        flex: 1;
+        min-width: 240px;
+    }
+    .hero-main-right {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+    }
+    .unified-toolbar {
+        padding: 0.35rem 0.75rem !important;
+        margin-bottom: 0.5rem !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .archived-details summary {
+        cursor: pointer;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--color-secondary);
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        user-select: none;
     }
     
     @media (max-width: 768px) {
         .main-hero-banner {
-            min-height: 250px !important;
+            min-height: 110px !important;
         }
         .hero-banner-content {
-            padding: 1.5rem;
+            padding: 0.85rem;
             max-width: 100%;
         }
     }
@@ -99,44 +133,43 @@
     }
     .carousel-wrapper::before {
         left: 0;
-        background: linear-gradient(to right, rgba(9, 6, 21, 0.95) 0%, rgba(9, 6, 21, 0) 100%);
+        background: linear-gradient(to right, rgba(8, 13, 20, 0.95) 0%, rgba(8, 13, 20, 0) 100%);
     }
     .carousel-wrapper::after {
         right: 0;
-        background: linear-gradient(to left, rgba(9, 6, 21, 0.95) 0%, rgba(9, 6, 21, 0) 100%);
+        background: linear-gradient(to left, rgba(8, 13, 20, 0.95) 0%, rgba(8, 13, 20, 0) 100%);
     }
     .archived-event-card {
-        flex: 0 0 280px;
+        flex: 0 0 260px;
         display: flex;
         flex-direction: column;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.02);
+        border-radius: 10px;
+        background: #162130;
         border: 1px solid var(--border-color);
         overflow: hidden;
         text-decoration: none;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        transition: all 0.25s ease;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
     .archived-event-card:hover {
-        transform: translateY(-4px);
-        border-color: rgba(143, 205, 240, 0.3) !important;
-        box-shadow: 0 8px 25px rgba(143, 205, 240, 0.1) !important;
+        transform: translateY(-2px);
+        border-color: rgba(56, 189, 248, 0.45) !important;
     }
     .archived-event-card:hover img {
         transform: scale(1.04);
     }
     .carousel-nav-btn {
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
-        background: rgba(10, 8, 20, 0.9);
+        background: rgba(8, 13, 20, 0.9);
         border: 1px solid var(--border-color);
         color: #fff;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.25s ease;
         opacity: 0;
         pointer-events: none;
     }
@@ -204,17 +237,17 @@
         pointer-events: all;
     }
     .event-modal-content {
-        background: rgba(18, 14, 34, 0.96);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 20px;
+        background: #0F1722;
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
         width: 100%;
         max-width: 760px;
         max-height: 90vh;
         display: flex;
         flex-direction: column;
-        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
         transform: scale(0.9) translateY(20px);
-        transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         overflow: hidden;
     }
     .event-modal-overlay.active .event-modal-content {
@@ -246,157 +279,91 @@
 {% endblock %}
 
 {% block content %}
-<!-- Hero Banner Showcase -->
+<!-- Hero Banner Showcase (Result-First Compact) -->
 <div class="hero-showcase">
     <!-- Banner chính (Giải đang diễn ra) -->
-    <div class="glass-card main-hero-banner" style="margin-bottom: 0; padding: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: flex-end;">
+    <div class="glass-card main-hero-banner" style="margin-bottom: 0; padding: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: center; border-top: 3px solid var(--nsmo-blue, #004EA2);">
         {% set app_configs = get_configs() %}
         {% if selected_event and selected_event.banner_image %}
-        <img src="{{ selected_event.banner_image }}" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
+        <img src="{{ selected_event.banner_image }}" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.35;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
         {% elif app_configs.rules_banner_image %}
-        <img src="{{ app_configs.rules_banner_image }}" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
+        <img src="{{ app_configs.rules_banner_image }}" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.35;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
         {% else %}
-        <img src="/branding/default_banner.jpg" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;">
+        <img src="/branding/default_banner.jpg" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.35;">
         {% endif %}
-        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to top, rgba(9, 6, 21, 0.98) 0%, rgba(9, 6, 21, 0.5) 50%, rgba(9, 6, 21, 0.1) 100%); z-index: 2;"></div>
+        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(95deg, rgba(8, 13, 20, 0.96) 0%, rgba(15, 23, 34, 0.85) 60%, rgba(0, 78, 162, 0.55) 100%); z-index: 2;"></div>
         
         <div class="hero-banner-content">
-            <span id="eventStatusBadge" style="background: rgba(255, 94, 54, 0.2); color: #ff5e36; padding: 0.35rem 0.8rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.8rem; border: 1px solid rgba(255, 94, 54, 0.3); transition: all 0.3s ease;">
-                <span id="eventStatusPulse" style="display: inline-block; width: 6px; height: 6px; background: #ff5e36; border-radius: 50%; animation: pulse 1.5s infinite; transition: all 0.3s ease;"></span>
-                <span id="eventStatusText">ĐANG DIỄN RA</span>
-            </span>
-            <h1 style="font-family: 'Outfit', sans-serif; font-size: 2.6rem; font-weight: 800; margin-bottom: 0.6rem; text-shadow: 0 2px 12px rgba(0,0,0,0.75); line-height: 1.15; color: #fff;">
-                {% if selected_event %}{{ selected_event.title }}{% else %}{{ app_configs.rules_title }}{% endif %}
-            </h1>
-            <p style="color: rgba(243, 242, 250, 0.9); font-size: 0.95rem; margin-bottom: 1.5rem; text-shadow: 0 1px 6px rgba(0,0,0,0.75); max-width: 680px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5;">
-                {% if selected_event and selected_event.description %}{{ selected_event.description }}{% else %}{{ app_configs.rules_description }}{% endif %}
-            </p>
-
-            <!-- Đồng hồ đếm ngược giải đấu động -->
-            {% if selected_event and selected_event.start_date and selected_event.end_date %}
-            <div id="event-countdown" 
-                 data-start="{{ selected_event.start_date }}" 
-                 data-end="{{ selected_event.end_date }}"
-                 style="display: none; align-items: center; gap: 0.8rem; margin-top: -0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; z-index: 3; position: relative;">
-                 
-                <span id="countdown-label" style="font-size: 0.82rem; font-weight: 700; letter-spacing: 0.5px; color: rgba(255,255,255,0.7); display: inline-flex; align-items: center; gap: 0.4rem; text-transform: uppercase;">
-                    <i class="fa-solid fa-hourglass-half"></i> Thời gian còn lại:
-                </span>
-                
-                <div style="display: flex; gap: 0.4rem; align-items: center;">
-                    <!-- Days -->
-                    <div style="background: rgba(9, 6, 21, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(5px); border-radius: 8px; min-width: 52px; padding: 0.5rem 0.4rem; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
-                        <div id="countdown-days" style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; color: #00ADB5; line-height: 1;">00</div>
-                        <div style="font-size: 0.6rem; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-top: 3px; font-weight: 700; letter-spacing: 0.3px;">Ngày</div>
-                    </div>
-                    
-                    <span style="color: rgba(255,255,255,0.4); font-weight: bold; font-size: 1.3rem; margin: 0 1px;">:</span>
-                    
-                    <!-- Hours -->
-                    <div style="background: rgba(9, 6, 21, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(5px); border-radius: 8px; min-width: 52px; padding: 0.5rem 0.4rem; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
-                        <div id="countdown-hours" style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; color: #00ADB5; line-height: 1;">00</div>
-                        <div style="font-size: 0.6rem; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-top: 3px; font-weight: 700; letter-spacing: 0.3px;">Giờ</div>
-                    </div>
-                    
-                    <span style="color: rgba(255,255,255,0.4); font-weight: bold; font-size: 1.3rem; margin: 0 1px;">:</span>
-                    
-                    <!-- Minutes -->
-                    <div style="background: rgba(9, 6, 21, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(5px); border-radius: 8px; min-width: 52px; padding: 0.5rem 0.4rem; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
-                        <div id="countdown-minutes" style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; color: #00ADB5; line-height: 1;">00</div>
-                        <div style="font-size: 0.6rem; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-top: 3px; font-weight: 700; letter-spacing: 0.3px;">Phút</div>
-                    </div>
-                    
-                    <span style="color: rgba(255,255,255,0.4); font-weight: bold; font-size: 1.3rem; margin: 0 1px;">:</span>
-                    
-                    <!-- Seconds -->
-                    <div style="background: rgba(9, 6, 21, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(5px); border-radius: 8px; min-width: 52px; padding: 0.5rem 0.4rem; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
-                        <div id="countdown-seconds" style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; color: #ff5e36; line-height: 1; transition: color 0.3s;">00</div>
-                        <div style="font-size: 0.6rem; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-top: 3px; font-weight: 700; letter-spacing: 0.3px;">Giây</div>
-                    </div>
+            <div class="hero-main-left">
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <span id="eventStatusBadge" style="background: rgba(229, 26, 36, 0.2); color: #FCA5A5; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 0.28rem; border: 1px solid rgba(229, 26, 36, 0.35);">
+                        <span id="eventStatusPulse" style="display: inline-block; width: 6px; height: 6px; background: #E51A24; border-radius: 50%; animation: pulse 1.5s infinite;"></span>
+                        <span id="eventStatusText">ĐANG DIỄN RA</span>
+                    </span>
+                    <h1 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.15rem; font-weight: 800; margin: 0; line-height: 1.2; color: #fff;">
+                        {% if selected_event %}{{ selected_event.title }}{% else %}{{ app_configs.rules_title }}{% endif %}
+                    </h1>
                 </div>
             </div>
-            {% endif %}
 
-            <a href="/rules" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; padding: 0.6rem 1.4rem; font-weight: 600; border-radius: 8px;">
-                <i class="fa-solid fa-circle-info"></i> Xem Quy Chế & Hệ Số Quy Đổi
-            </a>
-        </div>
-    </div>
-
-    <!-- Banner phụ (Các giải đấu quá khứ - Carousel trượt ngang bên dưới) -->
-    {% if archived_events %}
-    <div class="glass-card" style="margin-bottom: 0; padding: 1.5rem; display: flex; flex-direction: column;">
-        <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; color: var(--color-secondary); margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
-            <i class="fa-solid fa-history"></i> Sự Kiện Lịch Sử
-        </h4>
-        <div class="carousel-wrapper">
-            <!-- Nút Trượt Trái -->
-            <button class="carousel-nav-btn prev" onclick="scrollCarousel(-1)" style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 10;">
-                <i class="fa-solid fa-chevron-left"></i>
-            </button>
-            
-            <!-- Khối Carousel chứa các card trượt ngang -->
-            <div id="pastEventsCarousel" style="display: flex; gap: 1.2rem; overflow-x: auto; scroll-behavior: smooth; padding: 0.4rem 0.5rem 0.6rem; -webkit-overflow-scrolling: touch;">
-                {% for ev in archived_events %}
-                <div class="archived-event-card" style="display: flex; flex-direction: column;">
-                    <a href="/event/{{ ev.id }}" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; flex: 1;">
-                        <div style="position: relative; height: 110px; width: 100%; overflow: hidden; border-radius: 8px 8px 0 0;">
-                            <img src="{{ ev.banner_image or '/branding/default_banner.jpg' }}" alt="Event Banner" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; border-radius: 8px 8px 0 0;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
-                            <div style="position: absolute; top: 8px; left: 8px; background: rgba(10, 8, 20, 0.8); color: var(--text-main); font-size: 0.65rem; padding: 0.2rem 0.55rem; border-radius: 20px; font-weight: 700; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.16);">
-                                {{ ev.period_label or 'Đã kết thúc' }}
-                            </div>
+            <div class="hero-main-right">
+                <!-- Đồng hồ đếm ngược giải đấu động -->
+                {% if selected_event and selected_event.start_date and selected_event.end_date %}
+                <div id="event-countdown" 
+                     data-start="{{ selected_event.start_date }}" 
+                     data-end="{{ selected_event.end_date }}"
+                     style="display: none; align-items: center; gap: 0.35rem; z-index: 3; position: relative;">
+                    <span id="countdown-label" style="font-size: 0.7rem; font-weight: 700; color: #94A3B8; display: inline-flex; align-items: center; gap: 0.25rem; text-transform: uppercase;">
+                        <i class="fa-solid fa-hourglass-half"></i> Còn:
+                    </span>
+                    <div style="display: flex; gap: 0.2rem; align-items: center;">
+                        <div style="background: #080D14; border: 1px solid var(--border-color); border-radius: 5px; min-width: 32px; padding: 0.15rem 0.25rem; text-align: center;">
+                            <div id="countdown-days" style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.85rem; font-weight: 800; color: var(--color-primary); line-height: 1;">00</div>
+                            <div style="font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Ng</div>
                         </div>
-                        <div style="padding: 0.75rem 0.8rem 0.45rem; display: flex; flex-direction: column; gap: 0.3rem; flex: 1;">
-                            <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal;" title="{{ ev.title }}">{{ ev.title }}</span>
-                            {% if ev.summary_text %}
-                            <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; white-space: normal;">{{ ev.summary_text }}</p>
-                            {% endif %}
+                        <span style="color: var(--text-muted); font-weight: bold;">:</span>
+                        <div style="background: #080D14; border: 1px solid var(--border-color); border-radius: 5px; min-width: 32px; padding: 0.15rem 0.25rem; text-align: center;">
+                            <div id="countdown-hours" style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.85rem; font-weight: 800; color: var(--color-primary); line-height: 1;">00</div>
+                            <div style="font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Giờ</div>
                         </div>
-                    </a>
-                    <div style="padding: 0.35rem 0.8rem 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; border-top: 1px solid rgba(255,255,255,0.06);">
-                        <a href="/event/{{ ev.id }}" style="font-size: 0.72rem; color: var(--text-muted); text-decoration: none; font-weight: 600;">
-                            <i class="fa-regular fa-file-lines"></i> Báo cáo
-                        </a>
-                        <a href="/event/{{ ev.id }}/slides" style="font-size: 0.72rem; color: #60a5fa; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;">
-                            <i class="fa-solid fa-display"></i> Trình chiếu
-                        </a>
+                        <span style="color: var(--text-muted); font-weight: bold;">:</span>
+                        <div style="background: #080D14; border: 1px solid var(--border-color); border-radius: 5px; min-width: 32px; padding: 0.15rem 0.25rem; text-align: center;">
+                            <div id="countdown-minutes" style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.85rem; font-weight: 800; color: var(--color-primary); line-height: 1;">00</div>
+                            <div style="font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Phút</div>
+                        </div>
+                        <span style="color: var(--text-muted); font-weight: bold;">:</span>
+                        <div style="background: #080D14; border: 1px solid var(--border-color); border-radius: 5px; min-width: 32px; padding: 0.15rem 0.25rem; text-align: center;">
+                            <div id="countdown-seconds" style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.85rem; font-weight: 800; color: #F97316; line-height: 1;">00</div>
+                            <div style="font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Giây</div>
+                        </div>
                     </div>
                 </div>
-                {% endfor %}
-            </div>
-            
-            <!-- Nút Trượt Phải -->
-            <button class="carousel-nav-btn next" onclick="scrollCarousel(1)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 10;">
-                <i class="fa-solid fa-chevron-right"></i>
-            </button>
-        </div>
-    </div>
-    {% endif %}
-</div>
+                {% endif %}
 
-<!-- Search Box -->
-<div class="search-container">
-    <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.8rem; margin-bottom: 1rem;">Tìm Kiếm Thành Tích Cá Nhân</h2>
-    <div class="search-input-wrapper">
-        <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input type="text" id="searchInput" class="search-input" placeholder="Nhập tên vận động viên để xem chi tiết..." autocomplete="off">
-    </div>
-    <div id="searchResults" class="search-results-dropdown">
-        <!-- Autocomplete items populated dynamically by JS -->
+                <a href="/rules" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; padding: 0.32rem 0.7rem; font-size: 0.78rem; font-weight: 600; border-radius: 6px;">
+                    <i class="fa-solid fa-circle-info"></i> Quy Chế &amp; METs
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 
-<!-- Date Filter Bar -->
-<div class="glass-card" style="margin-top: -1.5rem; margin-bottom: 2.5rem; padding: 1.2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-    <div style="display: flex; align-items: center; gap: 0.5rem;">
-        <i class="fa-solid fa-calendar-days" style="color: var(--color-primary); font-size: 1.2rem;"></i>
-        <span style="font-weight: 600; font-size: 1rem;">Bộ lọc:</span>
+<!-- Unified Search + Date Filter Bar (1-Row Compact Toolbar) -->
+<div class="glass-card unified-toolbar">
+    <div class="search-container" style="flex: 1 1 230px; max-width: 300px;">
+        <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="searchInput" class="search-input" placeholder="Tìm tên vận động viên..." autocomplete="off">
+        </div>
+        <div id="searchResults" class="search-results-dropdown">
+            <!-- Autocomplete items populated dynamically by JS -->
+        </div>
     </div>
-    <form id="dateFilterForm" method="GET" action="/" style="display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap;">
+    <form id="dateFilterForm" method="GET" action="/" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
         {% if active_competitions and active_competitions|length > 1 %}
-        <div style="display: flex; align-items: center; gap: 0.4rem;">
-            <label for="eventSelect" style="color: var(--text-muted); font-size: 0.85rem;">Giải đấu</label>
-            <select id="eventSelect" name="event_id" class="form-control" onchange="window.location.href='/?event_id=' + this.value" style="padding: 0.4rem 0.8rem; font-size: 0.9rem; min-width: 180px; background: rgba(10, 8, 20, 0.8); cursor: pointer;">
+        <div style="display: flex; align-items: center; gap: 0.35rem;">
+            <label for="eventSelect" style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600;">Giải:</label>
+            <select id="eventSelect" name="event_id" class="form-control" onchange="window.location.href='/?event_id=' + this.value" style="padding: 0.28rem 0.6rem; font-size: 0.82rem; min-width: 150px; height: 34px; background: #080D14; cursor: pointer;">
                 {% for comp in active_competitions %}
                 <option value="{{ comp.id }}" {% if selected_event_id == comp.id %}selected{% endif %}>{{ comp.title }}</option>
                 {% endfor %}
@@ -405,22 +372,22 @@
         {% elif selected_event_id %}
         <input type="hidden" name="event_id" value="{{ selected_event_id }}">
         {% endif %}
-        <div style="display: flex; align-items: center; gap: 0.4rem;">
-            <label for="startDateInput" style="color: var(--text-muted); font-size: 0.85rem;">Từ ngày</label>
-            <input type="date" id="startDateInput" name="start_date" class="form-control" onclick="this.showPicker()" style="padding: 0.4rem 0.8rem; font-size: 0.9rem; width: 140px; background: rgba(10, 8, 20, 0.8); cursor: pointer;" value="{{ start_date }}">
+        <div style="display: flex; align-items: center; gap: 0.35rem;">
+            <label for="startDateInput" style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600;">Từ</label>
+            <input type="date" id="startDateInput" name="start_date" class="form-control" onclick="this.showPicker()" style="padding: 0.25rem 0.55rem; font-size: 0.82rem; width: 128px; height: 34px; background: #080D14; cursor: pointer;" value="{{ start_date }}">
         </div>
-        <div style="display: flex; align-items: center; gap: 0.4rem;">
-            <label for="endDateInput" style="color: var(--text-muted); font-size: 0.85rem;">Đến ngày</label>
-            <input type="date" id="endDateInput" name="end_date" class="form-control" onclick="this.showPicker()" style="padding: 0.4rem 0.8rem; font-size: 0.9rem; width: 140px; background: rgba(10, 8, 20, 0.8); cursor: pointer;" value="{{ end_date }}">
+        <div style="display: flex; align-items: center; gap: 0.35rem;">
+            <label for="endDateInput" style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600;">Đến</label>
+            <input type="date" id="endDateInput" name="end_date" class="form-control" onclick="this.showPicker()" style="padding: 0.25rem 0.55rem; font-size: 0.82rem; width: 128px; height: 34px; background: #080D14; cursor: pointer;" value="{{ end_date }}">
         </div>
-        <button type="submit" class="btn btn-primary btn-sm" style="padding: 0.45rem 1rem;">
-            <i class="fa-solid fa-filter"></i> Lọc kết quả
+        <button type="submit" class="btn btn-primary btn-sm" style="height: 34px; padding: 0 0.8rem; font-size: 0.8rem;">
+            <i class="fa-solid fa-filter"></i> Lọc
         </button>
-        <button type="button" onclick="setPresetDays(7)" class="btn btn-secondary btn-sm" style="padding: 0.45rem 0.8rem; font-size: 0.8rem;">
-            7 ngày qua
+        <button type="button" onclick="setPresetDays(7)" class="btn btn-secondary btn-sm" style="height: 34px; padding: 0 0.65rem; font-size: 0.76rem;">
+            7N
         </button>
-        <button type="button" onclick="setPresetDays(30)" class="btn btn-secondary btn-sm" style="padding: 0.45rem 0.8rem; font-size: 0.8rem;">
-            30 ngày qua
+        <button type="button" onclick="setPresetDays(30)" class="btn btn-secondary btn-sm" style="height: 34px; padding: 0 0.65rem; font-size: 0.76rem;">
+            30N
         </button>
     </form>
 </div>
@@ -477,12 +444,10 @@
     </div>
 
     <!-- Leaderboard Sort Controls -->
-    <div class="leaderboard-header-row" style="padding: 1.2rem 1.5rem 0.2rem 1.5rem;" id="sort-controls-container">
-        <div style="font-size: 0.9rem; color: var(--text-muted);">
-            <i class="fa-solid fa-circle-info"></i> Click để thay đổi tiêu chí xếp hạng
-        </div>
+    <div class="leaderboard-header-row" style="padding: 0.35rem 0.25rem;" id="sort-controls-container">
+        <h3 style="margin: 0; font-size: 1rem; color: var(--color-primary);">Bảng Thành Tích Cá Nhân</h3>
         <div style="display: flex; align-items: center; gap: 0.5rem; margin-left: auto;">
-            <span style="font-size: 0.85rem; color: #9ca3af;"><i class="fa-solid fa-sort"></i> Sắp xếp theo:</span>
+            <span style="font-size: 0.8rem; color: var(--text-muted);"><i class="fa-solid fa-sort"></i> Sắp xếp:</span>
             <div class="sort-btn-group">
                 <button class="sort-btn {% if selected_metric == 'kcal' %}active{% endif %}" onclick="changeLeaderboardSort('kcal')" id="btn-sort-kcal">
                     <i class="fa-solid fa-fire"></i> KCAL
@@ -499,7 +464,6 @@
 
     <!-- TAB 1: OVERALL LEADERBOARD -->
     <div id="overall" class="tab-pane active">
-        <h3 style="margin-bottom: 1.5rem; color: var(--color-primary);">Bảng Thành Tích Cá Nhân</h3>
         <div class="table-responsive">
             {% set col_count = 3 %}
             {% if col_configs.show_col_gender %}{% set col_count = col_count + 1 %}{% endif %}
@@ -877,6 +841,51 @@
     </div>
 </div>
 
+{% if archived_events %}
+<details class="glass-card archived-details" style="margin-bottom: 0; padding: 0.55rem 1rem;">
+    <summary>
+        <i class="fa-solid fa-history"></i>
+        <span>Sự Kiện Lịch Sử ({{ archived_events|length }} giải đấu đã kết thúc)</span>
+        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500; margin-left: auto;">Nhấn để xem báo cáo &amp; trình chiếu</span>
+    </summary>
+    <div class="carousel-wrapper" style="margin-top: 0.65rem;">
+        <button class="carousel-nav-btn prev" onclick="scrollCarousel(-1)" style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 10;">
+            <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div id="pastEventsCarousel" style="display: flex; gap: 1rem; overflow-x: auto; scroll-behavior: smooth; padding: 0.3rem 0.4rem 0.5rem; -webkit-overflow-scrolling: touch;">
+            {% for ev in archived_events %}
+            <div class="archived-event-card" style="display: flex; flex-direction: column;">
+                <a href="/event/{{ ev.id }}" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; flex: 1;">
+                    <div style="position: relative; height: 96px; width: 100%; overflow: hidden; border-radius: 8px 8px 0 0;">
+                        <img src="{{ ev.banner_image or '/branding/default_banner.jpg' }}" alt="Event Banner" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; border-radius: 8px 8px 0 0;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
+                        <div style="position: absolute; top: 6px; left: 6px; background: rgba(8, 13, 20, 0.85); color: var(--text-main); font-size: 0.65rem; padding: 0.15rem 0.5rem; border-radius: 20px; font-weight: 700; text-transform: uppercase; border: 1px solid var(--border-color);">
+                            {{ ev.period_label or 'Đã kết thúc' }}
+                        </div>
+                    </div>
+                    <div style="padding: 0.6rem 0.75rem 0.4rem; display: flex; flex-direction: column; gap: 0.25rem; flex: 1;">
+                        <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-main); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal;" title="{{ ev.title }}">{{ ev.title }}</span>
+                        {% if ev.summary_text %}
+                        <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; white-space: normal;">{{ ev.summary_text }}</p>
+                        {% endif %}
+                    </div>
+                </a>
+                <div style="padding: 0.3rem 0.75rem 0.6rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; border-top: 1px solid var(--border-color);">
+                    <a href="/event/{{ ev.id }}" style="font-size: 0.72rem; color: var(--text-muted); text-decoration: none; font-weight: 600;">
+                        <i class="fa-regular fa-file-lines"></i> Báo cáo
+                    </a>
+                    <a href="/event/{{ ev.id }}/slides" style="font-size: 0.72rem; color: var(--color-primary); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;">
+                        <i class="fa-solid fa-display"></i> Trình chiếu
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <button class="carousel-nav-btn next" onclick="scrollCarousel(1)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 10;">
+            <i class="fa-solid fa-chevron-right"></i>
+        </button>
+    </div>
+</details>
+{% endif %}
 
 {% endblock %}
 

@@ -35,7 +35,7 @@
                         </span>
                         {% endif %}
                     </div>
-                    <h1 style="font-family: 'Outfit', sans-serif; font-size: 2.2rem; margin: 0 0 1rem 0; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.2;">
+                    <h1 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 2.2rem; margin: 0 0 1rem 0; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.2;">
                         {{ event.title }}
                     </h1>
                     
@@ -87,7 +87,7 @@
 
             <!-- Fallback Raw Article Card -->
             <div id="fallbackRawArticle" class="glass-card" style="padding: 2rem; display: none;">
-                <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; color: var(--color-secondary); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem;">
+                <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.3rem; color: var(--color-secondary); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-solid fa-ranking-star"></i> Kết Quả Vinh Danh & Tóm Tắt
                 </h3>
                 <div style="white-space: pre-line; color: var(--text-main); font-size: 1rem; line-height: 1.8; text-align: justify;">
@@ -101,7 +101,7 @@
             <!-- Video Summary Card -->
             {% if embed_url %}
             <div class="glass-card" style="padding: 1.5rem;">
-                <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: var(--color-primary); margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.2rem; color: var(--color-primary); margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-solid fa-film"></i> Video Tổng Kết
                 </h3>
                 <div style="position: relative; padding-bottom: 56.25%; height: 0; background: #000; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color);">
@@ -113,7 +113,7 @@
             <!-- Photo Gallery Card (Slider/Carousel tự trôi) -->
             {% if images %}
             <div class="glass-card" style="padding: 1.5rem; display: flex; flex-direction: column;">
-                <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: var(--color-purple); margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.2rem; color: var(--color-purple); margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-regular fa-images"></i> Album Ảnh Kỷ Niệm
                 </h3>
                 <div class="gallery-slider-wrapper" style="position: relative; width: 100%; height: 260px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); background: #000;">
@@ -128,10 +128,10 @@
                     
                     {% if images|length > 1 %}
                     <!-- Nút bấm chuyển slide -->
-                    <button class="slider-btn prev" onclick="moveSlide(-1)" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 10; width: 32px; height: 32px; border-radius: 50%; background: rgba(10, 8, 20, 0.8); border: 1px solid rgba(255,255,255,0.15); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;">
+                    <button class="slider-btn prev" onclick="moveSlide(-1)" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 10; width: 32px; height: 32px; border-radius: 50%; background: rgba(15, 23, 34, 0.8); border: 1px solid rgba(255,255,255,0.15); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;">
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
-                    <button class="slider-btn next" onclick="moveSlide(1)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 10; width: 32px; height: 32px; border-radius: 50%; background: rgba(10, 8, 20, 0.8); border: 1px solid rgba(255,255,255,0.15); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;">
+                    <button class="slider-btn next" onclick="moveSlide(1)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 10; width: 32px; height: 32px; border-radius: 50%; background: rgba(15, 23, 34, 0.8); border: 1px solid rgba(255,255,255,0.15); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;">
                         <i class="fa-solid fa-chevron-right"></i>
                     </button>
                     
@@ -556,7 +556,7 @@
     // --- HTML RENDER HELPERS CHO TỪNG SECTION ---
     function renderKPISection(text) {
         let html = `
-            <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: var(--color-primary); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.25rem; color: var(--color-primary); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-chart-pie"></i> 📊 1. KPIs Tổng Quan Giải Đấu
             </h3>
         `;
@@ -584,7 +584,7 @@
             html += `
                 <div class="kpi-card-item">
                     <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;"><i class="fa-solid fa-users" style="color: var(--color-primary);"></i> Tổng Số VĐV</span>
-                    <span style="font-size: 1.4rem; font-weight: 800; color: var(--color-primary); font-family: 'Outfit', sans-serif;">${escapeHtml(athletes.split('(')[0])}</span>
+                    <span style="font-size: 1.4rem; font-weight: 800; color: var(--color-primary); font-family: 'Be Vietnam Pro', sans-serif;">${escapeHtml(athletes.split('(')[0])}</span>
                     ${athletes.includes('(') ? `<span style="font-size: 0.7rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 0.2rem 0.4rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08);">${escapeHtml(athletes.split('(')[1].replace(')', ''))}</span>` : ''}
                 </div>
             `;
@@ -593,7 +593,7 @@
             html += `
                 <div class="kpi-card-item">
                     <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;"><i class="fa-solid fa-person-running" style="color: var(--color-secondary);"></i> Lượt Hoạt Động</span>
-                    <span style="font-size: 1.4rem; font-weight: 800; color: var(--color-secondary); font-family: 'Outfit', sans-serif;">${escapeHtml(activities.split('(')[0])}</span>
+                    <span style="font-size: 1.4rem; font-weight: 800; color: var(--color-secondary); font-family: 'Be Vietnam Pro', sans-serif;">${escapeHtml(activities.split('(')[0])}</span>
                     ${activities.includes('(') ? `<span style="font-size: 0.7rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 0.2rem 0.4rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08);">${escapeHtml(activities.split('(')[1].replace(')', ''))}</span>` : ''}
                 </div>
             `;
@@ -602,7 +602,7 @@
             html += `
                 <div class="kpi-card-item">
                     <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;"><i class="fa-solid fa-route" style="color: var(--color-green);"></i> Tổng Cự Ly</span>
-                    <span style="font-size: 1.4rem; font-weight: 800; color: var(--color-green); font-family: 'Outfit', sans-serif;">${escapeHtml(distance.split('(')[0])}</span>
+                    <span style="font-size: 1.4rem; font-weight: 800; color: var(--color-green); font-family: 'Be Vietnam Pro', sans-serif;">${escapeHtml(distance.split('(')[0])}</span>
                     ${distance.includes('(') ? `<span style="font-size: 0.7rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 0.2rem 0.4rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08);">${escapeHtml(distance.split('(')[1].replace(')', ''))}</span>` : ''}
                 </div>
             `;
@@ -611,7 +611,7 @@
             html += `
                 <div class="kpi-card-item">
                     <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;"><i class="fa-solid fa-fire" style="color: #ff5e62;"></i> Calo Tiêu Thụ</span>
-                    <span style="font-size: 1.4rem; font-weight: 800; color: #ff5e62; font-family: 'Outfit', sans-serif;">${escapeHtml(kcal.split('(')[0])}</span>
+                    <span style="font-size: 1.4rem; font-weight: 800; color: #ff5e62; font-family: 'Be Vietnam Pro', sans-serif;">${escapeHtml(kcal.split('(')[0])}</span>
                     ${kcal.includes('(') ? `<span style="font-size: 0.7rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 0.2rem 0.4rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08);">${escapeHtml(kcal.split('(')[1].replace(')', ''))}</span>` : ''}
                 </div>
             `;
@@ -620,7 +620,7 @@
             html += `
                 <div class="kpi-card-item">
                     <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;"><i class="fa-solid fa-clock" style="color: var(--color-purple);"></i> Thời Gian Vận Động</span>
-                    <span style="font-size: 1.4rem; font-weight: 800; color: var(--color-purple); font-family: 'Outfit', sans-serif;">${escapeHtml(hours.split('(')[0])}</span>
+                    <span style="font-size: 1.4rem; font-weight: 800; color: var(--color-purple); font-family: 'Be Vietnam Pro', sans-serif;">${escapeHtml(hours.split('(')[0])}</span>
                     ${hours.includes('(') ? `<span style="font-size: 0.7rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 0.2rem 0.4rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08);">${escapeHtml(hours.split('(')[1].replace(')', ''))}</span>` : ''}
                 </div>
             `;
@@ -629,7 +629,7 @@
             html += `
                 <div class="kpi-card-item" style="border-color: rgba(255, 179, 0, 0.3); background: rgba(255, 179, 0, 0.05);">
                     <span style="font-size: 0.75rem; color: #ffb300; font-weight: 600; text-transform: uppercase;"><i class="fa-solid fa-sack-dollar"></i> Tổng Tiền Thưởng</span>
-                    <span style="font-size: 1.4rem; font-weight: 800; color: #ffb300; font-family: 'Outfit', sans-serif;">${escapeHtml(reward)}</span>
+                    <span style="font-size: 1.4rem; font-weight: 800; color: #ffb300; font-family: 'Be Vietnam Pro', sans-serif;">${escapeHtml(reward)}</span>
                 </div>
             `;
         }
@@ -640,7 +640,7 @@
 
     function renderSportsSection(text) {
         let html = `
-            <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: var(--color-purple); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.25rem; color: var(--color-purple); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-person-running"></i> 🚴 2. Thống Kê Theo Môn Thể Thao
             </h3>
             <div style="overflow-x: auto;">
@@ -695,7 +695,7 @@
 
     function renderLeaderboardTable(lines, title, colorClass, iconClass) {
         let html = `
-            <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: ${colorClass}; margin-top: 0; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.25rem; color: ${colorClass}; margin-top: 0; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid ${iconClass}"></i> ${title}
             </h3>
             <div style="overflow-x: auto; max-height: 480px;">
@@ -766,7 +766,7 @@
 
     function renderDeptRankingSection(text) {
         let html = `
-            <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: #ffb300; margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.25rem; color: #ffb300; margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-building"></i> 🏢 5. Bảng Xếp Hạng Phòng Ban (FULL)
             </h3>
             <div style="overflow-x: auto;">
@@ -810,7 +810,7 @@
 
     function renderRewardSection(text) {
         let html = `
-            <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: var(--color-green); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.25rem; color: var(--color-green); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-sack-dollar"></i> 💰 6. Tổng Hợp Chi Phí Giải Thưởng (FULL)
             </h3>
         `;
@@ -829,7 +829,7 @@
             html += `
                 <div style="flex: 1; min-width: 200px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 1rem; border-radius: 10px;">
                     <span style="font-size: 0.75rem; color: var(--color-green); text-transform: uppercase; font-weight: 700;">Tổng Tiền Thưởng</span>
-                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-green); font-family: 'Outfit', sans-serif;">${escapeHtml(totalReward)}</div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-green); font-family: 'Be Vietnam Pro', sans-serif;">${escapeHtml(totalReward)}</div>
                     ${rewardAthletes ? `<span style="font-size: 0.75rem; color: var(--text-muted);">Đạt thưởng: ${escapeHtml(rewardAthletes)}</span>` : ''}
                 </div>
             `;
@@ -877,7 +877,7 @@
 
     function renderParticipationSection(text) {
         let html = `
-            <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: var(--color-secondary); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.25rem; color: var(--color-secondary); margin-top: 0; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-chart-line"></i> 📈 7. Tỷ Lệ VĐV Hoạt Động Theo Phòng Ban
             </h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">

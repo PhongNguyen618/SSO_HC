@@ -196,7 +196,7 @@
     <div style="font-size: 2.5rem; color: var(--color-green); margin-bottom: 0.8rem; animation: pulse 1.5s infinite ease-in-out;">
         <i class="fa-solid fa-circle-check"></i>
     </div>
-    <h3 style="font-family: 'Outfit', sans-serif; color: var(--color-green); font-size: 1.35rem; margin-bottom: 0.5rem; font-weight: 700;">
+    <h3 style="font-family: 'Be Vietnam Pro', sans-serif; color: var(--color-green); font-size: 1.35rem; margin-bottom: 0.5rem; font-weight: 700;">
         KẾT NỐI STRAVA THÀNH CÔNG!
     </h3>
     <p style="font-size: 0.92rem; color: var(--text-main); line-height: 1.6; max-width: 600px; margin: 0 auto 1.5rem auto;">
@@ -299,7 +299,7 @@
 <!-- Mismatch name alert -->
 {% if is_mismatched_name %}
 <div class="glass-card" style="border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.08); margin-top: 1rem; margin-bottom: 1.5rem; padding: 1.2rem; border-radius: 12px; animation: fadeInUp 0.4s ease;">
-    <h3 style="color: #f87171; font-family: 'Outfit'; font-size: 1.1rem; margin-top: 0; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 700;">
+    <h3 style="color: #f87171; font-family: 'Be Vietnam Pro'; font-size: 1.1rem; margin-top: 0; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 700;">
         <i class="fa-solid fa-triangle-exclamation" style="animation: pulse 1.5s infinite;"></i>
         ⚠️ PHÁT HIỆN LIÊN KẾT NHẦM TÀI KHOẢN STRAVA!
     </h3>
@@ -323,7 +323,7 @@
     <!-- Tabs giải đấu đã đăng ký -->
     {% if registered_events %}
     <div>
-        <h4 style="font-family: 'Outfit', sans-serif; font-size: 0.95rem; color: var(--text-muted); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
+        <h4 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.95rem; color: var(--text-muted); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
             <i class="fa-solid fa-trophy" style="color: var(--color-gold);"></i> GIẢI ĐẤU ĐÃ THAM GIA:
         </h4>
         <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
@@ -348,7 +348,7 @@
     {% if unregistered_events %}
     <div class="glass-card" style="border-color: rgba(74, 222, 128, 0.3); background: rgba(74, 222, 128, 0.02); padding: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-radius: 12px;">
         <div style="flex: 1; min-width: 250px;">
-            <h4 style="font-family: 'Outfit', sans-serif; color: #4ade80; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+            <h4 style="font-family: 'Be Vietnam Pro', sans-serif; color: #4ade80; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
                 <i class="fa-solid fa-star" style="animation: pulse 2s infinite;"></i> Có giải chạy mới đang mở đăng ký!
             </h4>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.3rem; margin-bottom: 0;">
@@ -357,7 +357,7 @@
         </div>
         <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center;">
             <form action="/profile/{{ athlete.id }}/register-event" method="POST" style="margin: 0; display: flex; align-items: center; gap: 0.6rem;">
-                <select name="event_id" class="form-control" style="background: rgba(10, 8, 20, 0.8); border: 1px solid rgba(255,255,255,0.15); color: var(--text-main); height: 36px; padding: 0 0.5rem; border-radius: 6px; font-size: 0.85rem; width: 200px;" required>
+                <select name="event_id" class="form-control" style="background: rgba(15, 23, 34, 0.8); border: 1px solid rgba(255,255,255,0.15); color: var(--text-main); height: 36px; padding: 0 0.5rem; border-radius: 6px; font-size: 0.85rem; width: 200px;" required>
                     {% for ev in unregistered_events %}
                     <option value="{{ ev.id }}">{{ ev.title }}</option>
                     {% endfor %}
@@ -375,7 +375,7 @@
 <!-- Award Status Card -->
 {% if not hide_rewards %}
 <div class="award-progress-card">
-    <h3 style="font-family: 'Outfit', sans-serif; display: flex; align-items: center; justify-content: space-between;">
+    <h3 style="font-family: 'Be Vietnam Pro', sans-serif; display: flex; align-items: center; justify-content: space-between;">
         <span><i class="fa-solid fa-gift" style="color: var(--color-gold);"></i> Trạng Thái Giải Thưởng</span>
         {% if award_info.has_award %}
         <span style="color: var(--color-gold); font-weight: 800; font-size: 1.3rem;">
@@ -460,7 +460,7 @@
 <!-- Community & Support QRs Card -->
 {% if configs.get("zalo_group_qr") or (selected_event and selected_event.rules_group_qr) %}
 <div class="glass-card" style="margin-bottom: 2rem; border-color: rgba(0, 173, 181, 0.2); background: rgba(0, 173, 181, 0.01);">
-    <h3 class="card-title" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.6rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 0.5rem; font-family: 'Outfit', sans-serif;">
+    <h3 class="card-title" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.6rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 0.5rem; font-family: 'Be Vietnam Pro', sans-serif;">
         <i class="fa-solid fa-qrcode" style="color: var(--color-orange);"></i> Cộng Đồng Giải Chạy & Hỗ Trợ Kỹ Thuật
     </h3>
     <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: center; text-align: center; padding: 0.5rem 0;">
@@ -499,7 +499,7 @@
 
 <!-- Badges Section -->
 <div class="glass-card" style="margin-bottom: 2rem;">
-    <h3 class="card-title" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.6rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 0.5rem; font-family: 'Outfit', sans-serif;">
+    <h3 class="card-title" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.6rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 0.5rem; font-family: 'Be Vietnam Pro', sans-serif;">
         <i class="fa-solid fa-medal" style="color: var(--color-gold);"></i> Bộ Sưu Tập Huy Chương Giải Đấu
     </h3>
     <div class="badges-grid">
@@ -513,7 +513,7 @@
                 <i class="fa-solid {{ badge.icon }}"></i>
             </div>
             
-            <div style="font-weight: 700; font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: {% if badge.achieved %}var(--text-main){% else %}var(--text-muted){% endif %};">
+            <div style="font-weight: 700; font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; color: {% if badge.achieved %}var(--text-main){% else %}var(--text-muted){% endif %};">
                 {{ badge.name }}
             </div>
             
@@ -553,12 +553,12 @@
 <div class="chart-grid">
     <!-- Line Chart (KCAL Trend) -->
     <div class="chart-card">
-        <h4 style="margin-bottom: 1rem; font-family: 'Outfit', sans-serif;"><i class="fa-solid fa-chart-line" style="color: var(--color-primary);"></i> Biểu đồ {% if metric_unit == 'KM' %}quãng đường theo ngày (KM){% else %}tiêu thụ năng lượng theo ngày (KCAL){% endif %}</h4>
+        <h4 style="margin-bottom: 1rem; font-family: 'Be Vietnam Pro', sans-serif;"><i class="fa-solid fa-chart-line" style="color: var(--color-primary);"></i> Biểu đồ {% if metric_unit == 'KM' %}quãng đường theo ngày (KM){% else %}tiêu thụ năng lượng theo ngày (KCAL){% endif %}</h4>
         <canvas id="kcalChart" style="max-height: 250px; width: 100%;"></canvas>
     </div>
     <!-- Doughnut Chart (Sport Types) -->
     <div class="chart-card">
-        <h4 style="margin-bottom: 1rem; font-family: 'Outfit', sans-serif;"><i class="fa-solid fa-chart-pie" style="color: var(--color-purple);"></i> Phân bổ quãng đường (km)</h4>
+        <h4 style="margin-bottom: 1rem; font-family: 'Be Vietnam Pro', sans-serif;"><i class="fa-solid fa-chart-pie" style="color: var(--color-purple);"></i> Phân bổ quãng đường (km)</h4>
         <canvas id="sportChart" style="max-height: 250px; width: 100%;"></canvas>
     </div>
 </div>
@@ -694,7 +694,7 @@
 <!-- Modal cập nhật Avatar -->
 <div id="avatarModal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 8, 22, 0.75); backdrop-filter: blur(10px); z-index: 1000; align-items: center; justify-content: center; transition: all 0.3s ease;">
     <div class="glass-card" style="width: 380px; padding: 2rem; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); text-align: center; display: flex; flex-direction: column; gap: 1.2rem; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); margin: 1rem; box-sizing: border-box;">
-        <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: #fff; margin: 0; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-weight: 700;">
+        <h3 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.2rem; color: #fff; margin: 0; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-weight: 700;">
             <i class="fa-solid fa-user-circle" style="color: var(--color-primary);"></i> CẬP NHẬT ẢNH ĐẠI DIỆN
         </h3>
         <p style="color: var(--text-muted); font-size: 0.82rem; margin: 0; line-height: 1.5;">
@@ -703,13 +703,13 @@
         
         <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 0.5rem;">
             <!-- Tùy chọn 1: Upload trực tiếp -->
-            <button onclick="triggerDirectUpload()" class="btn btn-primary" style="width: 100%; padding: 0.8rem; font-weight: bold; font-size: 0.88rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-family: 'Outfit', sans-serif;">
+            <button onclick="triggerDirectUpload()" class="btn btn-primary" style="width: 100%; padding: 0.8rem; font-weight: bold; font-size: 0.88rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-family: 'Be Vietnam Pro', sans-serif;">
                 <i class="fa-solid fa-cloud-arrow-up"></i> Tải ảnh trực tiếp lên
             </button>
             <input type="file" id="directAvatarInput" accept="image/*" style="display: none;" onchange="handleDirectUpload(event)">
             
             <!-- Tùy chọn 2: Ghép khung viền kỷ niệm -->
-            <a href="/avatar?athlete_id={{ athlete.id }}" class="btn btn-secondary" style="width: 100%; padding: 0.8rem; font-weight: bold; font-size: 0.88rem; text-decoration: none; border-color: rgba(143, 205, 240, 0.3); display: flex; align-items: center; justify-content: center; gap: 0.5rem; box-sizing: border-box; font-family: 'Outfit', sans-serif;">
+            <a href="/avatar?athlete_id={{ athlete.id }}" class="btn btn-secondary" style="width: 100%; padding: 0.8rem; font-weight: bold; font-size: 0.88rem; text-decoration: none; border-color: rgba(143, 205, 240, 0.3); display: flex; align-items: center; justify-content: center; gap: 0.5rem; box-sizing: border-box; font-family: 'Be Vietnam Pro', sans-serif;">
                 <i class="fa-solid fa-wand-magic-sparkles" style="color: #00ADB5;"></i> Ghép khung viền kỷ niệm
             </a>
         </div>
