@@ -687,6 +687,39 @@ class PeriodicSummarySlidesTests(unittest.TestCase):
             os.chdir(old_cwd)
             main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
 
+    def test_home_page_shows_side_rail_poster_and_archived_events(self):
+        comp = self._seed_ongoing_competition_with_q3_and_q4_data()
+        arch = ArchivedEvent(
+            title="SSO50 – Chung Một Hành Trình",
+            banner_image="/branding/default_banner.jpg",
+            summary_text="Tổng kết giải đấu 50 năm",
+            period_label="Toàn bộ giải đấu",
+            source_event_id=comp.id,
+        )
+        self.db.add(arch)
+        self.db.commit()
+        self.db.refresh(arch)
+
+        main_mod.app.dependency_overrides[main_mod.get_db] = self._override_get_db
+        try:
+            client = TestClient(main_mod.app)
+            res = client.get("/")
+            self.assertEqual(res.status_code, 200)
+            html = res.text
+            self.assertIn("home-stage-grid", html)
+            self.assertIn("side-rail-left", html)
+            self.assertIn("side-rail-right", html)
+            self.assertIn("posterLightboxDialog", html)
+            self.assertIn("rail-countdown", html)
+            self.assertIn("rail-top3-list", html)
+            self.assertIn("mobile-event-strip", html)
+            self.assertEqual(html.count('id="event-countdown"'), 1)
+            self.assertNotIn("main-hero-banner", html)
+            self.assertIn(f'/event/{arch.id}/slides', html)
+            self.assertNotIn('<details class="glass-card archived-details"', html)
+        finally:
+            main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
+
 
 if __name__ == "__main__":
     unittest.main()

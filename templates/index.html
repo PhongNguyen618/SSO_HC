@@ -51,39 +51,6 @@
         margin-top: 0.75rem;
     }
     
-    /* Compact Result-First Hero Strip */
-    .hero-showcase {
-        margin-bottom: 0.5rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-    }
-    
-    .main-hero-banner {
-        min-height: 52px !important;
-    }
-    
-    .hero-banner-content {
-        position: relative;
-        z-index: 3;
-        padding: 0.45rem 1rem;
-        max-width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 0.6rem;
-    }
-    .hero-main-left {
-        flex: 1;
-        min-width: 240px;
-    }
-    .hero-main-right {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        flex-wrap: wrap;
-    }
     .unified-toolbar {
         padding: 0.35rem 0.75rem !important;
         margin-bottom: 0.5rem !important;
@@ -93,120 +60,589 @@
         flex-wrap: wrap;
         gap: 0.5rem;
     }
-    .archived-details summary {
-        cursor: pointer;
-        font-size: 0.84rem;
+    /* Full-width 3-tier responsive layout for home page */
+    .navbar-container,
+    .main-content,
+    .footer-container {
+        max-width: min(1920px, 100%);
+    }
+    .main-content {
+        padding: 0.55rem 1rem 1.25rem;
+    }
+    .home-stage-grid {
+        display: grid;
+        grid-template-columns: clamp(220px, 14.5vw, 270px) minmax(0, 1fr) clamp(230px, 15.5vw, 285px);
+        grid-template-areas: "left main right";
+        gap: 0.9rem;
+        align-items: start;
+    }
+    .home-stage-grid.no-right-rail {
+        grid-template-columns: clamp(225px, 15.5vw, 275px) minmax(0, 1fr);
+        grid-template-areas: "left main";
+    }
+    .home-stage-main {
+        grid-area: main;
+        min-width: 0;
+    }
+    .side-rail {
+        position: sticky;
+        top: 72px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+        max-block-size: calc(100dvh - 86px);
+        min-width: 0;
+    }
+    .side-rail-left {
+        grid-area: left;
+    }
+    .side-rail-right {
+        grid-area: right;
+    }
+    .mobile-event-strip {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        padding: 0.45rem 0.85rem !important;
+        margin-bottom: 0.5rem !important;
+        border-top: 3px solid var(--nsmo-blue, #004EA2);
+    }
+    .mobile-event-strip-title {
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: #fff;
+        margin: 0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .rail-countdown {
+        display: none;
+        flex-direction: column;
+        gap: 0.3rem;
+        padding: 0.45rem 0.5rem;
+        border-radius: 8px;
+        background: rgba(8, 13, 20, 0.82);
+        border: 1px solid var(--border-color);
+    }
+    .rail-countdown-label {
+        font-size: 0.66rem;
         font-weight: 700;
-        color: var(--color-secondary);
+        color: #94A3B8;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    .rail-countdown-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.28rem;
+    }
+    .rail-countdown-box {
+        background: #0b121c;
+        border: 1px solid var(--border-color);
+        border-radius: 5px;
+        padding: 0.22rem 0.15rem;
+        text-align: center;
+    }
+    .rail-countdown-val {
+        font-family: 'Be Vietnam Pro', sans-serif;
+        font-size: 0.86rem;
+        font-weight: 800;
+        color: var(--color-primary);
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+    }
+    .rail-countdown-val.sec {
+        color: #F97316;
+    }
+    .rail-countdown-unit {
+        font-size: 0.52rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: 700;
+        margin-top: 1px;
+    }
+    .rail-top3-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.38rem;
+    }
+    .rail-top3-item {
         display: flex;
         align-items: center;
         gap: 0.45rem;
-        user-select: none;
+        padding: 0.38rem 0.48rem;
+        border-radius: 7px;
+        border: 1px solid var(--border-color);
+        background: rgba(8, 13, 20, 0.68);
+        text-decoration: none;
+        color: var(--text-main);
+        transition: border-color 0.2s, background 0.2s;
+        min-width: 0;
     }
-    
-    @media (max-width: 768px) {
-        .main-hero-banner {
-            min-height: 110px !important;
-        }
-        .hero-banner-content {
-            padding: 0.85rem;
-            max-width: 100%;
-        }
+    .rail-top3-item:hover {
+        border-color: var(--color-primary);
+        background: rgba(56, 189, 248, 0.1);
     }
-    
-    /* CSS cho Carousel Sự kiện Quá khứ */
-    .carousel-wrapper {
-        position: relative;
+    .rail-top3-medal {
+        font-size: 1rem;
+        line-height: 1;
+        flex-shrink: 0;
+        width: 20px;
+        text-align: center;
+    }
+    .rail-top3-info {
+        min-width: 0;
+        flex: 1;
+    }
+    .rail-top3-name {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--text-main);
+        white-space: nowrap;
         overflow: hidden;
-        padding: 0.2rem 0;
+        text-overflow: ellipsis;
     }
-    .carousel-wrapper::before,
-    .carousel-wrapper::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 40px;
-        z-index: 5;
-        pointer-events: none;
-        transition: opacity 0.3s ease;
+    .rail-top3-dept {
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
-    .carousel-wrapper::before {
-        left: 0;
-        background: linear-gradient(to right, rgba(8, 13, 20, 0.95) 0%, rgba(8, 13, 20, 0) 100%);
+    .rail-top3-metric {
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: var(--color-primary);
+        flex-shrink: 0;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
     }
-    .carousel-wrapper::after {
-        right: 0;
-        background: linear-gradient(to left, rgba(8, 13, 20, 0.95) 0%, rgba(8, 13, 20, 0) 100%);
-    }
-    .archived-event-card {
-        flex: 0 0 260px;
+    .side-rail-card {
+        margin-bottom: 0 !important;
+        padding: 0.7rem !important;
         display: flex;
         flex-direction: column;
-        border-radius: 10px;
-        background: #162130;
+        gap: 0.55rem;
+        min-width: 0;
+    }
+    .side-rail-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+        padding-bottom: 0.45rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .side-rail-title {
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--text-main);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.38rem;
+        min-width: 0;
+    }
+    .side-rail-title i {
+        color: var(--color-primary);
+    }
+    .side-rail-badge {
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 0.1rem 0.42rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        color: var(--color-primary);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+    }
+    .side-rail-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        flex-shrink: 0;
+    }
+    .rail-ctrl-btn {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
         border: 1px solid var(--border-color);
-        overflow: hidden;
+        background: rgba(8, 13, 20, 0.85);
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 0.65rem;
+        transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .rail-ctrl-btn:hover {
+        border-color: var(--color-primary);
+        color: #fff;
+        background: rgba(56, 189, 248, 0.14);
+    }
+
+    /* Left Rail: Event Poster */
+    .poster-frame {
+        position: relative;
+        border-radius: 8px;
+        overflow: clip;
+        background: #080D14;
+        border: 1px solid var(--border-color);
+        padding: 0;
+        width: 100%;
+        display: block;
+        cursor: zoom-in;
+    }
+    .poster-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 360px;
+        object-fit: contain;
+        transition: transform 0.25s ease;
+    }
+    .poster-frame:hover img {
+        transform: scale(1.02);
+    }
+    .poster-zoom-hint {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        background: rgba(8, 13, 20, 0.82);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 6px;
+        padding: 0.18rem 0.42rem;
+        font-size: 0.65rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        pointer-events: none;
+        opacity: 0.88;
+    }
+    .poster-event-title {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--text-main);
+        line-height: 1.3;
+        margin: 0;
+    }
+    .poster-event-dates {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--color-primary);
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .poster-event-desc {
+        font-size: 0.74rem;
+        color: var(--text-muted);
+        line-height: 1.4;
+        margin: 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        line-clamp: 3;
+        overflow: clip;
+    }
+    .poster-status-pill {
+        font-size: 0.62rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        padding: 0.12rem 0.45rem;
+        border-radius: 999px;
+        flex-shrink: 0;
+        background: rgba(229, 26, 36, 0.18);
+        color: #FCA5A5;
+        border: 1px solid rgba(229, 26, 36, 0.35);
+    }
+    .poster-status-pill.ended {
+        background: rgba(148, 163, 184, 0.16);
+        color: #cbd5e1;
+        border-color: rgba(148, 163, 184, 0.32);
+    }
+    .poster-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+    }
+    .poster-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        padding: 0.36rem 0.45rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        border-radius: 6px;
         text-decoration: none;
-        transition: all 0.25s ease;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        border: 1px solid var(--border-color);
+        background: rgba(15, 23, 34, 0.9);
+        color: var(--text-main);
+        transition: border-color 0.2s, background 0.2s;
+        white-space: nowrap;
+    }
+    .poster-action-btn:hover {
+        border-color: var(--color-primary);
+        background: rgba(56, 189, 248, 0.12);
+    }
+    .poster-action-btn.primary {
+        background: var(--nsmo-blue, #004EA2);
+        border-color: var(--nsmo-blue, #004EA2);
+        color: #fff;
+    }
+    .poster-action-btn.primary:hover {
+        background: #0360c4;
+    }
+    .active-comp-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+    .active-comp-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+        padding: 0.38rem 0.5rem;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        background: rgba(8, 13, 20, 0.65);
+        color: var(--text-main);
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: border-color 0.2s, background 0.2s;
+    }
+    .active-comp-link span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .active-comp-link:hover,
+    .active-comp-link.current {
+        border-color: var(--color-primary);
+        background: rgba(56, 189, 248, 0.12);
+        color: #fff;
+    }
+    .qr-thumb-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        width: 100%;
+        padding: 0.4rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: rgba(8, 13, 20, 0.65);
+        color: var(--text-main);
+        text-align: left;
+        cursor: zoom-in;
+        transition: border-color 0.2s;
+    }
+    .qr-thumb-btn:hover {
+        border-color: var(--color-primary);
+    }
+    .qr-thumb-btn img {
+        display: block;
+        width: 52px;
+        height: 52px;
+        object-fit: cover;
+        border-radius: 5px;
+        background: #fff;
+        flex-shrink: 0;
+    }
+
+    /* Right Rail: Vertical Archived Events Ticker */
+    .archived-rail-card {
+        min-height: 0;
+        overflow: hidden;
+    }
+    .archived-rail-track {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        overflow-y: auto;
+        overflow-x: hidden;
+        max-block-size: calc(100dvh - 150px);
+        scroll-behavior: smooth;
+        scrollbar-gutter: stable;
+        overscroll-behavior: contain;
+        padding-right: 2px;
+    }
+    .archived-event-card {
+        flex: 0 0 auto;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        border-radius: 9px;
+        background: #131f2e;
+        border: 1px solid var(--border-color);
+        overflow: clip;
+        text-decoration: none;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
     }
     .archived-event-card:hover {
         transform: translateY(-2px);
-        border-color: rgba(56, 189, 248, 0.45) !important;
+        border-color: rgba(56, 189, 248, 0.5) !important;
     }
     .archived-event-card:hover img {
         transform: scale(1.04);
     }
-    .carousel-nav-btn {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        background: rgba(8, 13, 20, 0.9);
-        border: 1px solid var(--border-color);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: all 0.25s ease;
-        opacity: 0;
-        pointer-events: none;
+    .archived-event-thumb {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        overflow: clip;
+        background: #080D14;
     }
-    
-    /* Hiển thị nút điều hướng khi hover vào Carousel Wrapper trên các thiết bị hỗ trợ hover */
-    @media (hover: hover) {
-        .carousel-wrapper:hover .carousel-nav-btn.visible {
-            opacity: 1;
-            pointer-events: auto;
-        }
+    .archived-event-thumb img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
     }
-    
-    /* Thiết bị di động không hỗ trợ hover, luôn ẩn nút điều hướng để dùng vuốt chạm */
-    @media (max-width: 768px) {
-        .carousel-nav-btn {
-            display: none !important;
-        }
+    .archived-event-title {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--text-main);
+        line-height: 1.32;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        line-clamp: 2;
+        overflow: clip;
     }
-    
-    .carousel-nav-btn:hover {
-        background: var(--color-primary) !important;
-        color: #0a0814 !important;
-        border-color: var(--color-primary) !important;
-        box-shadow: 0 0 15px rgba(143, 205, 240, 0.5);
-    }
-    /* Ẩn scrollbar nhưng vẫn cho cuộn */
     #pastEventsCarousel::-webkit-scrollbar {
+        width: 4px;
         height: 4px;
     }
     #pastEventsCarousel::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.14);
         border-radius: 4px;
     }
     #pastEventsCarousel::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.28);
     }
-    
+
+    /* Native Lightbox Dialog for Poster / QR */
+    dialog.poster-lightbox {
+        margin: auto;
+        padding: 0;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: #0a1019;
+        color: var(--text-main);
+        max-width: min(92vw, 1120px);
+        max-height: 92dvh;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+        overflow: hidden;
+    }
+    dialog.poster-lightbox::backdrop {
+        background: rgba(4, 8, 16, 0.85);
+        backdrop-filter: blur(6px);
+    }
+    .poster-lightbox-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.6rem 0.9rem;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.88rem;
+        font-weight: 700;
+    }
+    .poster-lightbox-body {
+        padding: 0.75rem;
+        background: #060a10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .poster-lightbox-body img {
+        display: block;
+        max-width: 100%;
+        max-height: 78dvh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 6px;
+    }
+
+    /* Laptop 1200–1519px: 2 cột (BXH rộng bên trái | Poster + Lịch sử chạy dọc bên phải) */
+    @media (min-width: 1200px) and (max-width: 1519px) {
+        .home-stage-grid {
+            grid-template-columns: minmax(0, 1fr) 265px;
+            grid-template-rows: auto 1fr;
+            grid-template-areas:
+                "main left"
+                "main right";
+        }
+        .home-stage-grid.no-right-rail {
+            grid-template-columns: minmax(0, 1fr) 265px;
+            grid-template-rows: auto;
+            grid-template-areas: "main left";
+        }
+        .side-rail {
+            position: static;
+            max-block-size: none;
+        }
+        .archived-rail-track {
+            max-block-size: 460px;
+        }
+    }
+
+    /* Tablet / Mobile < 1200px: 1 cột ưu tiên BXH trên đầu, Poster & Lịch sử ngang bên dưới */
+    @media (max-width: 1199px) {
+        .home-stage-grid,
+        .home-stage-grid.no-right-rail {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto;
+            grid-template-areas:
+                "main"
+                "left"
+                "right";
+        }
+        .mobile-event-strip {
+            display: flex;
+        }
+        .side-rail {
+            position: static;
+            max-block-size: none;
+        }
+        .archived-rail-track {
+            flex-direction: row;
+            overflow-x: auto;
+            overflow-y: hidden;
+            max-block-size: none;
+            padding-right: 0;
+            padding-bottom: 0.35rem;
+            -webkit-overflow-scrolling: touch;
+        }
+        .archived-event-card {
+            flex: 0 0 250px;
+            width: 250px;
+        }
+        .poster-frame img {
+            max-height: 260px;
+        }
+    }
+
     .archived-event-item:hover {
         background: rgba(143, 205, 240, 0.05) !important;
         border-color: rgba(143, 205, 240, 0.25) !important;
@@ -279,74 +715,135 @@
 {% endblock %}
 
 {% block content %}
-<!-- Hero Banner Showcase (Result-First Compact) -->
-<div class="hero-showcase">
-    <!-- Banner chính (Giải đang diễn ra) -->
-    <div class="glass-card main-hero-banner" style="margin-bottom: 0; padding: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: center; border-top: 3px solid var(--nsmo-blue, #004EA2);">
-        {% set app_configs = get_configs() %}
-        {% if selected_event and selected_event.banner_image %}
-        <img src="{{ selected_event.banner_image }}" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.35;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
-        {% elif app_configs.rules_banner_image %}
-        <img src="{{ app_configs.rules_banner_image }}" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.35;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
-        {% else %}
-        <img src="/branding/default_banner.jpg" alt="Giải chạy hiện tại" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.35;">
-        {% endif %}
-        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(95deg, rgba(8, 13, 20, 0.96) 0%, rgba(15, 23, 34, 0.85) 60%, rgba(0, 78, 162, 0.55) 100%); z-index: 2;"></div>
-        
-        <div class="hero-banner-content">
-            <div class="hero-main-left">
-                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                    <span id="eventStatusBadge" style="background: rgba(229, 26, 36, 0.2); color: #FCA5A5; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 0.28rem; border: 1px solid rgba(229, 26, 36, 0.35);">
-                        <span id="eventStatusPulse" style="display: inline-block; width: 6px; height: 6px; background: #E51A24; border-radius: 50%; animation: pulse 1.5s infinite;"></span>
-                        <span id="eventStatusText">ĐANG DIỄN RA</span>
-                    </span>
-                    <h1 style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 1.15rem; font-weight: 800; margin: 0; line-height: 1.2; color: #fff;">
-                        {% if selected_event %}{{ selected_event.title }}{% else %}{{ app_configs.rules_title }}{% endif %}
-                    </h1>
-                </div>
-            </div>
+{% set app_configs = get_configs() %}
+{% set active_poster_src = (selected_event.banner_image if selected_event and selected_event.banner_image else (app_configs.rules_banner_image if app_configs.rules_banner_image else '/branding/default_banner.jpg')) %}
+{% set active_poster_title = (selected_event.title if selected_event else (app_configs.rules_title or 'Giải chạy SSO HC')) %}
+{% set active_group_qr = (selected_event.rules_group_qr if selected_event and selected_event.rules_group_qr else app_configs.rules_group_qr) %}
 
-            <div class="hero-main-right">
-                <!-- Đồng hồ đếm ngược giải đấu động -->
-                {% if selected_event and selected_event.start_date and selected_event.end_date %}
-                <div id="event-countdown" 
-                     data-start="{{ selected_event.start_date }}" 
-                     data-end="{{ selected_event.end_date }}"
-                     style="display: none; align-items: center; gap: 0.35rem; z-index: 3; position: relative;">
-                    <span id="countdown-label" style="font-size: 0.7rem; font-weight: 700; color: #94A3B8; display: inline-flex; align-items: center; gap: 0.25rem; text-transform: uppercase;">
-                        <i class="fa-solid fa-hourglass-half"></i> Còn:
-                    </span>
-                    <div style="display: flex; gap: 0.2rem; align-items: center;">
-                        <div style="background: #080D14; border: 1px solid var(--border-color); border-radius: 5px; min-width: 32px; padding: 0.15rem 0.25rem; text-align: center;">
-                            <div id="countdown-days" style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.85rem; font-weight: 800; color: var(--color-primary); line-height: 1;">00</div>
-                            <div style="font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Ng</div>
-                        </div>
-                        <span style="color: var(--text-muted); font-weight: bold;">:</span>
-                        <div style="background: #080D14; border: 1px solid var(--border-color); border-radius: 5px; min-width: 32px; padding: 0.15rem 0.25rem; text-align: center;">
-                            <div id="countdown-hours" style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.85rem; font-weight: 800; color: var(--color-primary); line-height: 1;">00</div>
-                            <div style="font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Giờ</div>
-                        </div>
-                        <span style="color: var(--text-muted); font-weight: bold;">:</span>
-                        <div style="background: #080D14; border: 1px solid var(--border-color); border-radius: 5px; min-width: 32px; padding: 0.15rem 0.25rem; text-align: center;">
-                            <div id="countdown-minutes" style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.85rem; font-weight: 800; color: var(--color-primary); line-height: 1;">00</div>
-                            <div style="font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Phút</div>
-                        </div>
-                        <span style="color: var(--text-muted); font-weight: bold;">:</span>
-                        <div style="background: #080D14; border: 1px solid var(--border-color); border-radius: 5px; min-width: 32px; padding: 0.15rem 0.25rem; text-align: center;">
-                            <div id="countdown-seconds" style="font-family: 'Be Vietnam Pro', sans-serif; font-size: 0.85rem; font-weight: 800; color: #F97316; line-height: 1;">00</div>
-                            <div style="font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Giây</div>
-                        </div>
+<div class="home-stage-grid {% if not archived_events %}no-right-rail{% endif %}">
+    <!-- Cột trái: Poster giải chạy & thông tin nhanh -->
+    <aside class="side-rail side-rail-left" aria-label="Poster giải chạy">
+        <div class="glass-card side-rail-card">
+            <div class="side-rail-header">
+                <span class="side-rail-title"><i class="fa-solid fa-image"></i> Poster Giải Chạy</span>
+                <span id="eventStatusBadge" class="poster-status-pill {% if selected_event and not selected_event.is_active %}ended{% endif %}" style="display: inline-flex; align-items: center; gap: 0.25rem;">
+                    <span id="eventStatusPulse" style="display: inline-block; width: 6px; height: 6px; background: #4ade80; border-radius: 50%; animation: pulse 1.5s infinite;"></span>
+                    <span id="eventStatusText">{% if selected_event and not selected_event.is_active %}Đã kết thúc{% else %}Đang diễn ra{% endif %}</span>
+                </span>
+            </div>
+            <button type="button" class="poster-frame" data-src="{{ active_poster_src }}" data-caption="{{ active_poster_title }}" onclick="openPosterLightbox(this.dataset.src, this.dataset.caption)" title="Nhấn để phóng to poster">
+                <img src="{{ active_poster_src }}" alt="Poster {{ active_poster_title }}" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
+                <span class="poster-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus"></i> Phóng to</span>
+            </button>
+            <h2 class="poster-event-title">{{ active_poster_title }}</h2>
+            {% if selected_event and selected_event.start_date and selected_event.end_date %}
+            <div class="poster-event-dates">
+                <i class="fa-regular fa-calendar"></i>
+                <span>{{ selected_event.start_date }} – {{ selected_event.end_date }}</span>
+            </div>
+            <div id="event-countdown" class="rail-countdown" data-start="{{ selected_event.start_date }}" data-end="{{ selected_event.end_date }}">
+                <span id="countdown-label" class="rail-countdown-label">
+                    <i class="fa-solid fa-hourglass-half"></i> Còn lại:
+                </span>
+                <div class="rail-countdown-grid">
+                    <div class="rail-countdown-box">
+                        <div id="countdown-days" class="rail-countdown-val">00</div>
+                        <div class="rail-countdown-unit">Ng</div>
+                    </div>
+                    <div class="rail-countdown-box">
+                        <div id="countdown-hours" class="rail-countdown-val">00</div>
+                        <div class="rail-countdown-unit">Giờ</div>
+                    </div>
+                    <div class="rail-countdown-box">
+                        <div id="countdown-minutes" class="rail-countdown-val">00</div>
+                        <div class="rail-countdown-unit">Phút</div>
+                    </div>
+                    <div class="rail-countdown-box">
+                        <div id="countdown-seconds" class="rail-countdown-val sec">00</div>
+                        <div class="rail-countdown-unit">Giây</div>
                     </div>
                 </div>
-                {% endif %}
-
-                <a href="/rules" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; padding: 0.32rem 0.7rem; font-size: 0.78rem; font-weight: 600; border-radius: 6px;">
-                    <i class="fa-solid fa-circle-info"></i> Quy Chế &amp; METs
+            </div>
+            {% endif %}
+            {% set poster_desc = (selected_event.description if selected_event and selected_event.description else app_configs.rules_description) %}
+            {% if poster_desc %}
+            <p class="poster-event-desc">{{ poster_desc }}</p>
+            {% endif %}
+            <div class="poster-actions">
+                <a href="/rules{% if selected_event_id %}?event_id={{ selected_event_id }}{% endif %}" class="poster-action-btn primary">
+                    <i class="fa-solid fa-book-open"></i> Quy chế
+                </a>
+                <a href="/connect-existing" class="poster-action-btn">
+                    <i class="fa-brands fa-strava"></i> Liên kết
                 </a>
             </div>
         </div>
-    </div>
-</div>
+
+        {% if ranked_athletes %}
+        <div class="glass-card side-rail-card">
+            <div class="side-rail-header">
+                <span class="side-rail-title"><i class="fa-solid fa-medal"></i> Top 3 Dẫn Đầu</span>
+                <span class="side-rail-badge">{{ 'KM' if selected_metric == 'distance' else 'KCAL' }}</span>
+            </div>
+            <div class="rail-top3-list">
+                {% for ath in ranked_athletes[:3] %}
+                <a href="/profile/{{ ath.id }}?event_id={{ selected_event_id or '' }}" class="rail-top3-item" title="{{ ath.full_name }} ({{ ath.department }})">
+                    <span class="rail-top3-medal">{% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% else %}🥉{% endif %}</span>
+                    <div class="rail-top3-info">
+                        <div class="rail-top3-name">{{ ath.full_name }}</div>
+                        <div class="rail-top3-dept">{{ ath.department }}</div>
+                    </div>
+                    <span class="rail-top3-metric">
+                        {% if selected_metric == 'distance' %}{{ "%.1f"|format(ath.total_dist) }} km{% else %}{{ "{:,.0f}".format(ath.total_kcal) }}{% endif %}
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_competitions and active_competitions|length > 1 %}
+        <div class="glass-card side-rail-card">
+            <div class="side-rail-header">
+                <span class="side-rail-title"><i class="fa-solid fa-trophy"></i> Giải Đang Mở</span>
+                <span class="side-rail-badge">{{ active_competitions|length }}</span>
+            </div>
+            <div class="active-comp-list">
+                {% for comp in active_competitions %}
+                <a href="/?event_id={{ comp.id }}" class="active-comp-link {% if selected_event and selected_event.id == comp.id %}current{% endif %}" title="{{ comp.title }}">
+                    <span>{{ comp.title }}</span>
+                    <i class="fa-solid fa-chevron-right" style="font-size: 0.65rem; flex-shrink: 0;"></i>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_group_qr %}
+        <div class="glass-card side-rail-card">
+            <div class="side-rail-header">
+                <span class="side-rail-title"><i class="fa-solid fa-qrcode"></i> Nhóm Cộng Đồng</span>
+            </div>
+            <button type="button" class="qr-thumb-btn" data-src="{{ active_group_qr }}" data-caption="Mã QR Nhóm Cộng Đồng - {{ active_poster_title }}" onclick="openPosterLightbox(this.dataset.src, this.dataset.caption)" title="Nhấn để phóng to mã QR">
+                <img src="{{ active_group_qr }}" alt="QR Nhóm cộng đồng" onerror="this.closest('.glass-card').style.display='none';">
+                <div style="min-width: 0;">
+                    <div style="font-size: 0.74rem; font-weight: 700; color: var(--text-main);">Quét QR tham gia</div>
+                    <div style="font-size: 0.68rem; color: var(--text-muted);">Nhấn để phóng to mã</div>
+                </div>
+            </button>
+        </div>
+        {% endif %}
+    </aside>
+
+    <!-- Cột giữa: Nội dung chính & Bảng xếp hạng -->
+    <div class="home-stage-main">
+        <!-- Dải tiêu đề gọn chỉ hiển thị trên tablet/mobile (< 1200px) để không lặp với cột trái trên desktop -->
+        <div class="glass-card mobile-event-strip">
+            <h1 class="mobile-event-strip-title">{{ active_poster_title }}</h1>
+            <a href="/rules{% if selected_event_id %}?event_id={{ selected_event_id }}{% endif %}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; padding: 0.3rem 0.65rem; font-size: 0.76rem; font-weight: 600; border-radius: 6px; flex-shrink: 0;">
+                <i class="fa-solid fa-circle-info"></i> Quy Chế
+            </a>
+        </div>
 
 <!-- Unified Search + Date Filter Bar (1-Row Compact Toolbar) -->
 <div class="glass-card unified-toolbar">
@@ -840,52 +1337,71 @@
         </div>
     </div>
 </div>
+    </div><!-- /.home-stage-main -->
 
-{% if archived_events %}
-<details class="glass-card archived-details" style="margin-bottom: 0; padding: 0.55rem 1rem;">
-    <summary>
-        <i class="fa-solid fa-history"></i>
-        <span>Sự Kiện Lịch Sử ({{ archived_events|length }} giải đấu đã kết thúc)</span>
-        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500; margin-left: auto;">Nhấn để xem báo cáo &amp; trình chiếu</span>
-    </summary>
-    <div class="carousel-wrapper" style="margin-top: 0.65rem;">
-        <button class="carousel-nav-btn prev" onclick="scrollCarousel(-1)" style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 10;">
-            <i class="fa-solid fa-chevron-left"></i>
-        </button>
-        <div id="pastEventsCarousel" style="display: flex; gap: 1rem; overflow-x: auto; scroll-behavior: smooth; padding: 0.3rem 0.4rem 0.5rem; -webkit-overflow-scrolling: touch;">
-            {% for ev in archived_events %}
-            <div class="archived-event-card" style="display: flex; flex-direction: column;">
-                <a href="/event/{{ ev.id }}" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; flex: 1;">
-                    <div style="position: relative; height: 96px; width: 100%; overflow: hidden; border-radius: 8px 8px 0 0;">
-                        <img src="{{ ev.banner_image or '/branding/default_banner.jpg' }}" alt="Event Banner" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; border-radius: 8px 8px 0 0;" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
-                        <div style="position: absolute; top: 6px; left: 6px; background: rgba(8, 13, 20, 0.85); color: var(--text-main); font-size: 0.65rem; padding: 0.15rem 0.5rem; border-radius: 20px; font-weight: 700; text-transform: uppercase; border: 1px solid var(--border-color);">
-                            {{ ev.period_label or 'Đã kết thúc' }}
-                        </div>
-                    </div>
-                    <div style="padding: 0.6rem 0.75rem 0.4rem; display: flex; flex-direction: column; gap: 0.25rem; flex: 1;">
-                        <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-main); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal;" title="{{ ev.title }}">{{ ev.title }}</span>
-                        {% if ev.summary_text %}
-                        <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; white-space: normal;">{{ ev.summary_text }}</p>
-                        {% endif %}
-                    </div>
-                </a>
-                <div style="padding: 0.3rem 0.75rem 0.6rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; border-top: 1px solid var(--border-color);">
-                    <a href="/event/{{ ev.id }}" style="font-size: 0.72rem; color: var(--text-muted); text-decoration: none; font-weight: 600;">
-                        <i class="fa-regular fa-file-lines"></i> Báo cáo
-                    </a>
-                    <a href="/event/{{ ev.id }}/slides" style="font-size: 0.72rem; color: var(--color-primary); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;">
-                        <i class="fa-solid fa-display"></i> Trình chiếu
-                    </a>
+    {% if archived_events %}
+    <!-- Cột phải: Sự kiện lịch sử đã lưu (chạy dọc trực tiếp) -->
+    <aside class="side-rail side-rail-right" aria-label="Sự kiện lịch sử">
+        <div class="glass-card side-rail-card archived-rail-card">
+            <div class="side-rail-header">
+                <span class="side-rail-title">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Sự Kiện Lịch Sử
+                    <span class="side-rail-badge">{{ archived_events|length }}</span>
+                </span>
+                <div class="side-rail-controls">
+                    <button type="button" class="rail-ctrl-btn" onclick="scrollCarousel(-1)" title="Cuộn lên / trước" aria-label="Cuộn lên">
+                        <i class="fa-solid fa-chevron-up"></i>
+                    </button>
+                    <button type="button" class="rail-ctrl-btn" onclick="scrollCarousel(1)" title="Cuộn xuống / tiếp" aria-label="Cuộn xuống">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <button type="button" id="archivedAutoToggleBtn" class="rail-ctrl-btn" onclick="toggleArchivedAutoScroll()" title="Tạm dừng / chạy tự cuộn" aria-label="Tạm dừng tự cuộn">
+                        <i class="fa-solid fa-pause"></i>
+                    </button>
                 </div>
             </div>
-            {% endfor %}
+            <div id="pastEventsCarousel" class="archived-rail-track custom-scroll">
+                {% for ev in archived_events %}
+                <article class="archived-event-card">
+                    <a href="/event/{{ ev.id }}" style="text-decoration: none; color: inherit; display: flex; flex-direction: column;">
+                        <div class="archived-event-thumb">
+                            <img src="{{ ev.banner_image or '/branding/default_banner.jpg' }}" alt="{{ ev.title }}" onerror="this.onerror=null; this.src='/branding/default_banner.jpg';">
+                            <div style="position: absolute; top: 6px; left: 6px; background: rgba(8, 13, 20, 0.86); color: var(--text-main); font-size: 0.62rem; padding: 0.14rem 0.45rem; border-radius: 999px; font-weight: 700; text-transform: uppercase; border: 1px solid var(--border-color);">
+                                {{ ev.period_label or 'Đã kết thúc' }}
+                            </div>
+                        </div>
+                        <div style="padding: 0.5rem 0.65rem 0.35rem;">
+                            <span class="archived-event-title" title="{{ ev.title }}">{{ ev.title }}</span>
+                        </div>
+                    </a>
+                    <div style="padding: 0.32rem 0.65rem 0.5rem; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; border-top: 1px solid var(--border-color);">
+                        <a href="/event/{{ ev.id }}" style="font-size: 0.7rem; color: var(--text-muted); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;">
+                            <i class="fa-regular fa-file-lines"></i> Báo cáo
+                        </a>
+                        <a href="/event/{{ ev.id }}/slides" style="font-size: 0.7rem; color: var(--color-primary); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;">
+                            <i class="fa-solid fa-display"></i> Trình chiếu
+                        </a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
         </div>
-        <button class="carousel-nav-btn next" onclick="scrollCarousel(1)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 10;">
-            <i class="fa-solid fa-chevron-right"></i>
+    </aside>
+    {% endif %}
+</div><!-- /.home-stage-grid -->
+
+<!-- Lightbox phóng to poster / QR -->
+<dialog id="posterLightboxDialog" class="poster-lightbox" aria-label="Xem ảnh phóng to">
+    <div class="poster-lightbox-header">
+        <span id="posterLightboxCaption" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Poster giải chạy</span>
+        <button type="button" class="rail-ctrl-btn" onclick="closePosterLightbox()" aria-label="Đóng" style="width: 28px; height: 28px; font-size: 0.85rem;">
+            <i class="fa-solid fa-xmark"></i>
         </button>
     </div>
-</details>
-{% endif %}
+    <div class="poster-lightbox-body">
+        <img id="posterLightboxImg" src="" alt="Poster phóng to">
+    </div>
+</dialog>
 
 {% endblock %}
 
@@ -893,98 +1409,126 @@
 <!-- Chart.js CDN -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // --- PAST EVENTS CAROUSEL SCROLLING & AUTO-PLAY LOGIC ---
+    // --- PAST EVENTS RAIL AUTO-SCROLL (VERTICAL ON >=1360px, HORIZONTAL BELOW) ---
     let autoScrollInterval = null;
     let isMouseOverCarousel = false;
-    
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let isAutoScrollPausedByUser = Boolean(prefersReducedMotion);
+
+    function isVerticalRailMode() {
+        return window.innerWidth >= 1200;
+    }
+
+    function updateAutoScrollBtn() {
+        const btn = document.getElementById('archivedAutoToggleBtn');
+        if (!btn) return;
+        const icon = btn.querySelector('i');
+        if (icon) {
+            icon.className = isAutoScrollPausedByUser ? 'fa-solid fa-play' : 'fa-solid fa-pause';
+        }
+        btn.title = isAutoScrollPausedByUser ? 'Tiếp tục tự cuộn' : 'Tạm dừng tự cuộn';
+        btn.setAttribute('aria-label', btn.title);
+    }
+
     function scrollCarousel(direction) {
         const carousel = document.getElementById('pastEventsCarousel');
-        if (carousel) {
-            carousel.scrollBy({ left: direction * 300, behavior: 'smooth' });
-            resetAutoScrollTimer();
+        if (!carousel) return;
+        if (isVerticalRailMode()) {
+            carousel.scrollBy({ top: direction * 220, behavior: 'smooth' });
+        } else {
+            carousel.scrollBy({ left: direction * 265, behavior: 'smooth' });
         }
+        resetAutoScrollTimer();
     }
-    
+
     function startAutoScroll() {
         stopAutoScroll();
+        if (isAutoScrollPausedByUser) return;
         autoScrollInterval = setInterval(() => {
-            if (isMouseOverCarousel) return;
-            
+            if (isMouseOverCarousel || isAutoScrollPausedByUser) return;
             const carousel = document.getElementById('pastEventsCarousel');
-            if (carousel) {
-                const scrollLeft = carousel.scrollLeft;
-                const maxScrollLeft = carousel.scrollWidth - carousel.clientWidth;
-                
-                if (maxScrollLeft <= 0) return;
-                
-                if (scrollLeft >= maxScrollLeft - 10) {
+            if (!carousel) return;
+            if (isVerticalRailMode()) {
+                const maxScroll = carousel.scrollHeight - carousel.clientHeight;
+                if (maxScroll <= 4) return;
+                if (carousel.scrollTop >= maxScroll - 8) {
+                    carousel.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    carousel.scrollBy({ top: 220, behavior: 'smooth' });
+                }
+            } else {
+                const maxScroll = carousel.scrollWidth - carousel.clientWidth;
+                if (maxScroll <= 4) return;
+                if (carousel.scrollLeft >= maxScroll - 10) {
                     carousel.scrollTo({ left: 0, behavior: 'smooth' });
                 } else {
-                    carousel.scrollBy({ left: 300, behavior: 'smooth' });
+                    carousel.scrollBy({ left: 265, behavior: 'smooth' });
                 }
             }
-        }, 4000); // Tự động trượt sau mỗi 4 giây
+        }, 4000);
     }
-    
+
     function stopAutoScroll() {
         if (autoScrollInterval) {
             clearInterval(autoScrollInterval);
             autoScrollInterval = null;
         }
     }
-    
+
     function resetAutoScrollTimer() {
         startAutoScroll();
     }
-    
-    function checkCarouselScroll() {
-        const carousel = document.getElementById('pastEventsCarousel');
-        const prevBtn = document.querySelector('.carousel-nav-btn.prev');
-        const nextBtn = document.querySelector('.carousel-nav-btn.next');
-        if (carousel && prevBtn && nextBtn) {
-            const scrollLeft = carousel.scrollLeft;
-            const maxScrollLeft = carousel.scrollWidth - carousel.clientWidth;
-            
-            if (carousel.scrollWidth <= carousel.clientWidth) {
-                prevBtn.classList.remove('visible');
-                nextBtn.classList.remove('visible');
-                return;
-            }
-            
-            if (scrollLeft > 5) {
-                prevBtn.classList.add('visible');
-            } else {
-                prevBtn.classList.remove('visible');
-            }
-            
-            if (scrollLeft < maxScrollLeft - 5) {
-                nextBtn.classList.add('visible');
-            } else {
-                nextBtn.classList.remove('visible');
-            }
+
+    function toggleArchivedAutoScroll() {
+        isAutoScrollPausedByUser = !isAutoScrollPausedByUser;
+        updateAutoScrollBtn();
+        if (isAutoScrollPausedByUser) {
+            stopAutoScroll();
+        } else {
+            startAutoScroll();
         }
     }
-    
+
+    // --- POSTER / QR LIGHTBOX DIALOG ---
+    function openPosterLightbox(src, caption) {
+        const dialog = document.getElementById('posterLightboxDialog');
+        const img = document.getElementById('posterLightboxImg');
+        const cap = document.getElementById('posterLightboxCaption');
+        if (!dialog || !img || !src) return;
+        img.src = src;
+        if (cap) cap.textContent = caption || 'Poster giải chạy';
+        if (typeof dialog.showModal === 'function') {
+            dialog.showModal();
+        }
+    }
+
+    function closePosterLightbox() {
+        const dialog = document.getElementById('posterLightboxDialog');
+        if (dialog && dialog.open) {
+            dialog.close();
+        }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         const carousel = document.getElementById('pastEventsCarousel');
-        const wrapper = document.querySelector('.carousel-wrapper');
-        
+        const railCard = document.querySelector('.archived-rail-card');
+        const dialog = document.getElementById('posterLightboxDialog');
+
+        if (dialog) {
+            dialog.addEventListener('click', (ev) => {
+                if (ev.target === dialog) closePosterLightbox();
+            });
+        }
+
+        updateAutoScrollBtn();
+
         if (carousel) {
-            carousel.addEventListener('scroll', checkCarouselScroll);
-            setTimeout(checkCarouselScroll, 300);
-            window.addEventListener('resize', checkCarouselScroll);
-            
-            if (wrapper) {
-                wrapper.addEventListener('mouseenter', () => {
-                    isMouseOverCarousel = true;
-                });
-                wrapper.addEventListener('mouseleave', () => {
-                    isMouseOverCarousel = false;
-                });
-            }
-            
+            const hoverTarget = railCard || carousel;
+            hoverTarget.addEventListener('mouseenter', () => { isMouseOverCarousel = true; });
+            hoverTarget.addEventListener('mouseleave', () => { isMouseOverCarousel = false; });
+            hoverTarget.addEventListener('focusin', () => { isMouseOverCarousel = true; });
+            hoverTarget.addEventListener('focusout', () => { isMouseOverCarousel = false; });
             carousel.addEventListener('touchstart', resetAutoScrollTimer, { passive: true });
-            
             startAutoScroll();
         }
     });
