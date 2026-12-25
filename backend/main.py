@@ -29,6 +29,7 @@ from backend.upload_utils import safe_remove_upload, save_optimized_image
 from backend.summary_analytics import (
     build_event_summary_data,
     compute_period_bounds,
+    enrich_legacy_slide_data_from_db,
     normalize_youtube_embed_url,
     parse_legacy_summary_text,
     render_summary_text,
@@ -2296,7 +2297,7 @@ def athlete_self_unlink(
         
     return RedirectResponse(url=f"/profile/{athlete_id}", status_code=status.HTTP_303_SEE_OTHER)
 
-def _load_archived_event_slide_context(event: ArchivedEvent) -> dict:
+def _load_archived_event_slide_context(event: ArchivedEvent, db: Optional[Session] = None) -> dict:
     """Load structured slide snapshot for an ArchivedEvent, falling back cleanly for legacy records."""
     images = []
     if event.gallery_images and event.gallery_images.strip():
@@ -2321,6 +2322,8 @@ def _load_archived_event_slide_context(event: ArchivedEvent) -> dict:
             period_start=getattr(event, "period_start", None),
             period_end=getattr(event, "period_end", None),
         )
+        if db is not None:
+            slide_data = enrich_legacy_slide_data_from_db(db, event, slide_data)
 
     return {
         "event": event,
@@ -2339,7 +2342,7 @@ def event_detail_page(request: Request, event_id: int, db: Session = Depends(get
         raise HTTPException(status_code=404, detail="Không tìm thấy sự kiện.")
 
     configs = get_config_dict(db)
-    ctx = _load_archived_event_slide_context(event)
+    ctx = _load_archived_event_slide_context(event, db=db)
 
     return templates.TemplateResponse(
         request=request,
@@ -2362,7 +2365,7 @@ def event_slides_page(request: Request, event_id: int, db: Session = Depends(get
         raise HTTPException(status_code=404, detail="Không tìm thấy sự kiện.")
 
     configs = get_config_dict(db)
-    ctx = _load_archived_event_slide_context(event)
+    ctx = _load_archived_event_slide_context(event, db=db)
 
     return templates.TemplateResponse(
         request=request,
@@ -2385,7 +2388,7 @@ def api_event_slides_data(event_id: int, db: Session = Depends(get_db)):
     if not event:
         return JSONResponse(status_code=404, content={"status": "error", "error": "Không tìm thấy sự kiện."})
 
-    ctx = _load_archived_event_slide_context(event)
+    ctx = _load_archived_event_slide_context(event, db=db)
     return JSONResponse(content={
         "status": "success",
         "event": {

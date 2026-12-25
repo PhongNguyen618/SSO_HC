@@ -126,6 +126,138 @@ def compute_period_bounds(
     raise ValueError(f"Loại kỳ tổng kết không hợp lệ: {period_type}")
 
 
+def _compute_trend_and_highlights(
+    db: Session,
+    base_act_filters: list[Any],
+    allowed_sports: list[str],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Compute monthly trend series and activity highlights for the given activity filter set."""
+    act_rows_q = (
+        db.query(Activity, Athlete.full_name, Athlete.department)
+        .join(Athlete, Activity.athlete_id == Athlete.id)
+        .filter(*base_act_filters)
+    )
+    if allowed_sports and "All" not in allowed_sports:
+        act_rows_q = act_rows_q.filter(Activity.sport_type.in_(allowed_sports))
+    act_rows = act_rows_q.all()
+
+    month_buckets: dict[str, dict[str, Any]] = {}
+    day_buckets: dict[str, dict[str, Any]] = {}
+    ath_counts: dict[int, dict[str, Any]] = {}
+    longest_act: Optional[dict[str, Any]] = None
+    highest_kcal_act: Optional[dict[str, Any]] = None
+
+    for act, ath_name, ath_dept in act_rows:
+        adate = (act.activity_date or "").strip()
+        dist = float(act.distance_km or 0.0)
+        kcal = float(act.kcal_burned or 0.0)
+
+        if len(adate) >= 7:
+            ym = adate[:7]
+            if ym not in month_buckets:
+                parts = ym.split("-")
+                lbl = f"T{parts[1]}/{parts[0]}" if len(parts) == 2 else ym
+                month_buckets[ym] = {
+                    "month": ym,
+                    "label": lbl,
+                    "activities": 0,
+                    "total_km": 0.0,
+                    "total_kcal": 0.0,
+                    "athletes": set(),
+                }
+            mb = month_buckets[ym]
+            mb["activities"] += 1
+            mb["total_km"] += dist
+            mb["total_kcal"] += kcal
+            if act.athlete_id:
+                mb["athletes"].add(act.athlete_id)
+
+        if adate:
+            if adate not in day_buckets:
+                day_buckets[adate] = {"date": adate, "activities": 0, "total_kcal": 0.0, "total_km": 0.0}
+            day_buckets[adate]["activities"] += 1
+            day_buckets[adate]["total_kcal"] += kcal
+            day_buckets[adate]["total_km"] += dist
+
+        if act.athlete_id:
+            if act.athlete_id not in ath_counts:
+                ath_counts[act.athlete_id] = {
+                    "full_name": ath_name or "VĐV",
+                    "department": ath_dept or "Chưa rõ",
+                    "activities": 0,
+                    "total_kcal": 0.0,
+                    "total_km": 0.0,
+                }
+            ath_counts[act.athlete_id]["activities"] += 1
+            ath_counts[act.athlete_id]["total_kcal"] += kcal
+            ath_counts[act.athlete_id]["total_km"] += dist
+
+        if longest_act is None or dist > longest_act["distance_km"]:
+            longest_act = {
+                "athlete_name": ath_name or "VĐV",
+                "department": ath_dept or "Chưa rõ",
+                "activity_name": act.name or "Hoạt động",
+                "sport_type": act.sport_type or "Run",
+                "distance_km": round(dist, 2),
+                "kcal_burned": int(round(kcal)),
+                "date": adate,
+            }
+
+        if highest_kcal_act is None or kcal > highest_kcal_act["kcal_burned"]:
+            highest_kcal_act = {
+                "athlete_name": ath_name or "VĐV",
+                "department": ath_dept or "Chưa rõ",
+                "activity_name": act.name or "Hoạt động",
+                "sport_type": act.sport_type or "Run",
+                "distance_km": round(dist, 2),
+                "kcal_burned": int(round(kcal)),
+                "date": adate,
+            }
+
+    monthly_trend = []
+    for ym in sorted(month_buckets.keys()):
+        mb = month_buckets[ym]
+        monthly_trend.append(
+            {
+                "month": mb["month"],
+                "label": mb["label"],
+                "activities": mb["activities"],
+                "total_km": round(mb["total_km"], 1),
+                "total_kcal": int(round(mb["total_kcal"])),
+                "active_athletes": len(mb["athletes"]),
+            }
+        )
+
+    most_active_athlete = None
+    if ath_counts:
+        top_ath = max(ath_counts.values(), key=lambda x: (x["activities"], x["total_kcal"]))
+        most_active_athlete = {
+            "full_name": top_ath["full_name"],
+            "department": top_ath["department"],
+            "activities": top_ath["activities"],
+            "total_kcal": int(round(top_ath["total_kcal"])),
+            "total_km": round(top_ath["total_km"], 1),
+        }
+
+    busiest_day = None
+    if day_buckets:
+        top_day = max(day_buckets.values(), key=lambda x: (x["activities"], x["total_kcal"]))
+        busiest_day = {
+            "date": top_day["date"],
+            "date_vi": _fmt_date_vi(top_day["date"]),
+            "activities": top_day["activities"],
+            "total_km": round(top_day["total_km"], 1),
+            "total_kcal": int(round(top_day["total_kcal"])),
+        }
+
+    return monthly_trend, {
+        "longest_activity": longest_act,
+        "highest_kcal_activity": highest_kcal_act,
+        "most_active_athlete": most_active_athlete,
+        "busiest_day": busiest_day,
+    }
+
+
 def _fmt_date_vi(date_str: Optional[str]) -> str:
     if not date_str:
         return ""
@@ -486,123 +618,7 @@ def build_event_summary_data(
     participation.sort(key=lambda x: (x["active"], x["rate"]), reverse=True)
 
     # 7. Xu hướng theo tháng & điểm nhấn nổi bật trong kỳ
-    act_rows_q = (
-        db.query(Activity, Athlete.full_name, Athlete.department)
-        .join(Athlete, Activity.athlete_id == Athlete.id)
-        .filter(*base_act_filters)
-    )
-    if allowed_sports and "All" not in allowed_sports:
-        act_rows_q = act_rows_q.filter(Activity.sport_type.in_(allowed_sports))
-    act_rows = act_rows_q.all()
-
-    month_buckets: dict[str, dict[str, Any]] = {}
-    day_buckets: dict[str, dict[str, Any]] = {}
-    ath_counts: dict[int, dict[str, Any]] = {}
-    longest_act: Optional[dict[str, Any]] = None
-    highest_kcal_act: Optional[dict[str, Any]] = None
-
-    for act, ath_name, ath_dept in act_rows:
-        adate = (act.activity_date or "").strip()
-        dist = float(act.distance_km or 0.0)
-        kcal = float(act.kcal_burned or 0.0)
-
-        if len(adate) >= 7:
-            ym = adate[:7]
-            if ym not in month_buckets:
-                parts = ym.split("-")
-                lbl = f"T{parts[1]}/{parts[0]}" if len(parts) == 2 else ym
-                month_buckets[ym] = {
-                    "month": ym,
-                    "label": lbl,
-                    "activities": 0,
-                    "total_km": 0.0,
-                    "total_kcal": 0.0,
-                    "athletes": set(),
-                }
-            mb = month_buckets[ym]
-            mb["activities"] += 1
-            mb["total_km"] += dist
-            mb["total_kcal"] += kcal
-            if act.athlete_id:
-                mb["athletes"].add(act.athlete_id)
-
-        if adate:
-            if adate not in day_buckets:
-                day_buckets[adate] = {"date": adate, "activities": 0, "total_kcal": 0.0, "total_km": 0.0}
-            day_buckets[adate]["activities"] += 1
-            day_buckets[adate]["total_kcal"] += kcal
-            day_buckets[adate]["total_km"] += dist
-
-        if act.athlete_id:
-            if act.athlete_id not in ath_counts:
-                ath_counts[act.athlete_id] = {
-                    "full_name": ath_name or "VĐV",
-                    "department": ath_dept or "Chưa rõ",
-                    "activities": 0,
-                    "total_kcal": 0.0,
-                    "total_km": 0.0,
-                }
-            ath_counts[act.athlete_id]["activities"] += 1
-            ath_counts[act.athlete_id]["total_kcal"] += kcal
-            ath_counts[act.athlete_id]["total_km"] += dist
-
-        if longest_act is None or dist > longest_act["distance_km"]:
-            longest_act = {
-                "athlete_name": ath_name or "VĐV",
-                "department": ath_dept or "Chưa rõ",
-                "activity_name": act.name or "Hoạt động",
-                "sport_type": act.sport_type or "Run",
-                "distance_km": round(dist, 2),
-                "kcal_burned": int(round(kcal)),
-                "date": adate,
-            }
-
-        if highest_kcal_act is None or kcal > highest_kcal_act["kcal_burned"]:
-            highest_kcal_act = {
-                "athlete_name": ath_name or "VĐV",
-                "department": ath_dept or "Chưa rõ",
-                "activity_name": act.name or "Hoạt động",
-                "sport_type": act.sport_type or "Run",
-                "distance_km": round(dist, 2),
-                "kcal_burned": int(round(kcal)),
-                "date": adate,
-            }
-
-    monthly_trend = []
-    for ym in sorted(month_buckets.keys()):
-        mb = month_buckets[ym]
-        monthly_trend.append(
-            {
-                "month": mb["month"],
-                "label": mb["label"],
-                "activities": mb["activities"],
-                "total_km": round(mb["total_km"], 1),
-                "total_kcal": int(round(mb["total_kcal"])),
-                "active_athletes": len(mb["athletes"]),
-            }
-        )
-
-    most_active_athlete = None
-    if ath_counts:
-        top_ath = max(ath_counts.values(), key=lambda x: (x["activities"], x["total_kcal"]))
-        most_active_athlete = {
-            "full_name": top_ath["full_name"],
-            "department": top_ath["department"],
-            "activities": top_ath["activities"],
-            "total_kcal": int(round(top_ath["total_kcal"])),
-            "total_km": round(top_ath["total_km"], 1),
-        }
-
-    busiest_day = None
-    if day_buckets:
-        top_day = max(day_buckets.values(), key=lambda x: (x["activities"], x["total_kcal"]))
-        busiest_day = {
-            "date": top_day["date"],
-            "date_vi": _fmt_date_vi(top_day["date"]),
-            "activities": top_day["activities"],
-            "total_km": round(top_day["total_km"], 1),
-            "total_kcal": int(round(top_day["total_kcal"])),
-        }
+    monthly_trend, highlights = _compute_trend_and_highlights(db, base_act_filters, allowed_sports)
 
     reward_by_dept = [
         {"department": dept_name, "count": info["count"], "total": int(round(info["total"]))}
@@ -659,12 +675,7 @@ def build_event_summary_data(
         },
         "participation": participation,
         "monthly_trend": monthly_trend,
-        "highlights": {
-            "longest_activity": longest_act,
-            "highest_kcal_activity": highest_kcal_act,
-            "most_active_athlete": most_active_athlete,
-            "busiest_day": busiest_day,
-        },
+        "highlights": highlights,
     }
 
 
@@ -751,15 +762,71 @@ def render_summary_text(data: dict[str, Any]) -> str:
     return text
 
 
+def _parse_num(val: str) -> float:
+    cleaned = (val or "").strip().replace(",", "")
+    if not cleaned:
+        return 0.0
+    try:
+        return float(cleaned)
+    except ValueError:
+        return 0.0
+
+
 def _extract_leading_number(text_val: str) -> float:
     m = re.search(r"([\d.,]+)", text_val or "")
     if not m:
         return 0.0
-    raw = m.group(1).replace(",", "")
-    try:
-        return float(raw)
-    except ValueError:
-        return 0.0
+    return _parse_num(m.group(1))
+
+
+def _extract_sso_split(text_val: str) -> tuple[float, float]:
+    """Extract (sso_val, non_sso_val) from '(SSO: X ... | Ngoài SSO: Y ...)'."""
+    m = re.search(
+        r"SSO:\s*([\d.,]+).*?\|\s*Ngoài SSO:\s*([\d.,]+)",
+        text_val or "",
+        flags=re.IGNORECASE,
+    )
+    if not m:
+        return 0.0, 0.0
+    return _parse_num(m.group(1)), _parse_num(m.group(2))
+
+
+_SPORT_MAIN_RE = re.compile(
+    r"^[•\-*]\s*Môn\s+(.+?):\s*([\d.,]+)\s*lượt\s*\|\s*([\d.,]+)\s*km\s*\|\s*([\d.,]+)\s*KCAL",
+    flags=re.IGNORECASE,
+)
+_SPORT_SSO_RE = re.compile(
+    r"^\+\s*Khối\s+SSO:\s*([\d.,]+)\s*lượt\s*\(([\d.,]+)\s*km\s*,\s*([\d.,]+)\s*KCAL\)",
+    flags=re.IGNORECASE,
+)
+_SPORT_GUEST_RE = re.compile(
+    r"^\+\s*Khối\s+Khách\s+mời:\s*([\d.,]+)\s*lượt\s*\(([\d.,]+)\s*km\s*,\s*([\d.,]+)\s*KCAL\)",
+    flags=re.IGNORECASE,
+)
+_RUN_WALK_ROW_RE = re.compile(
+    r"^(?:🥇|🥈|🥉|\d+\.)\s+(.+)\s+\(([^()]+)\):\s*([\d.,]+)\s*km\s*/\s*([\d.,]+)\s*kcal\s*\(([\d.,]+)\s*buổi\)",
+    flags=re.IGNORECASE,
+)
+_SSO_KCAL_ROW_RE = re.compile(
+    r"^(?:🥇|🥈|🥉|\d+\.)\s+(.+)\s+\(([^()]+)\):\s*([\d.,]+)\s*KCAL\s*\(([\d.,]+)\s*km\)",
+    flags=re.IGNORECASE,
+)
+_DEPT_RANK_ROW_RE = re.compile(
+    r"^(?:🥇|🥈|🥉|\d+\.)\s+(.+?):\s*TB\s+([\d.,]+)\s*(kcal|km)/người\s*\((\d+)/(\d+)\s*VĐV\s+tham\s+gia\s*\|\s*Tổng\s+([\d.,]+)\s*km\s*\|\s*([\d.,]+)\s*kcal\)",
+    flags=re.IGNORECASE,
+)
+_REWARD_GENDER_RE = re.compile(
+    r"Nam\s+([\d.,]+)\s*VNĐ\s*\|\s*Nữ\s+([\d.,]+)\s*VNĐ",
+    flags=re.IGNORECASE,
+)
+_REWARD_DEPT_RE = re.compile(
+    r"^\+\s*(.+?):\s*([\d.,]+)\s*VĐV\s*\(([\d.,]+)\s*VNĐ\)",
+    flags=re.IGNORECASE,
+)
+_PARTICIPATION_RE = re.compile(
+    r"^[•\-*]\s*(.+?):\s*(\d+)/(\d+)\s*VĐV\s*\((\d+)%\)",
+    flags=re.IGNORECASE,
+)
 
 
 def parse_legacy_summary_text(
@@ -769,7 +836,7 @@ def parse_legacy_summary_text(
     period_start: Optional[str] = None,
     period_end: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Convert legacy plain-text summary into slide-friendly data structure without fabricating metrics."""
+    """Parse legacy 7-section plain-text summary into structured slide data without fabricating metrics."""
     raw = (summary_text or "").strip()
     lines = [ln.strip() for ln in raw.splitlines() if ln.strip() and not ln.strip().startswith("====")]
 
@@ -795,41 +862,294 @@ def parse_legacy_summary_text(
         "total_reward_amount": 0,
     }
 
-    extracted_start = period_start or ""
-    extracted_end = period_end or ""
+    extracted_start = (period_start or "").strip()
+    extracted_end = (period_end or "").strip()
+    ranking_metric = "kcal"
+
+    sports: list[dict[str, Any]] = []
+    run_walk_top: dict[str, list[dict[str, Any]]] = {"Nam": [], "Nữ": []}
+    sso_kcal_top: dict[str, list[dict[str, Any]]] = {"Nam": [], "Nữ": []}
+    dept_ranking: list[dict[str, Any]] = []
+    reward_athletes_count = 0
+    reward_total_amount = 0
+    reward_gender_total = {"Nam": 0, "Nữ": 0}
+    reward_by_dept: list[dict[str, Any]] = []
+    participation: list[dict[str, Any]] = []
+
+    current_section: Optional[int] = None
+    current_gender: Optional[str] = None
+    current_sport: Optional[dict[str, Any]] = None
 
     for ln in lines:
-        if "Thời gian diễn ra:" in ln and not (extracted_start and extracted_end):
-            m = re.search(r"(\d{4}-\d{2}-\d{2})\s+đến\s+(\d{4}-\d{2}-\d{2})", ln)
-            if m:
-                extracted_start, extracted_end = m.group(1), m.group(2)
-        elif "Tổng số VĐV tham gia:" in ln:
-            kpis["total_registered_athletes"] = int(_extract_leading_number(ln.split(":", 1)[1]))
-            kpis["participating_athletes"] = kpis["total_registered_athletes"]
-        elif "Tổng lượt hoạt động:" in ln:
-            kpis["total_activities"] = int(_extract_leading_number(ln.split(":", 1)[1]))
-        elif "Tổng quãng đường:" in ln:
-            kpis["total_distance_km"] = round(_extract_leading_number(ln.split(":", 1)[1]), 1)
-        elif "Tổng calo tiêu thụ:" in ln:
-            kpis["total_kcal"] = int(_extract_leading_number(ln.split(":", 1)[1]))
-        elif "Tổng thời gian vận động:" in ln:
-            kpis["total_hours"] = round(_extract_leading_number(ln.split(":", 1)[1]), 1)
-        elif "Tổng chi phí giải thưởng:" in ln:
-            kpis["total_reward_amount"] = int(_extract_leading_number(ln.split(":", 1)[1]))
+        upper = ln.upper()
+        # Nhận diện tiêu đề 7 mục
+        if "1. TỔNG QUAN" in upper:
+            current_section = 1
+            current_gender = None
+            current_sport = None
+            continue
+        if "2. THỐNG KÊ THEO MÔN THỂ THAO" in upper:
+            current_section = 2
+            current_gender = None
+            current_sport = None
+            continue
+        if "3. BẢNG XẾP HẠNG VĐV CHẠY" in upper:
+            current_section = 3
+            current_gender = None
+            current_sport = None
+            continue
+        if "4. BẢNG XẾP HẠNG VĐV SSO" in upper:
+            current_section = 4
+            current_gender = None
+            current_sport = None
+            continue
+        if "5. BẢNG XẾP HẠNG PHÒNG BAN" in upper:
+            current_section = 5
+            current_gender = None
+            current_sport = None
+            continue
+        if "6. TỔNG HỢP CHI PHÍ GIẢI THƯỞNG" in upper:
+            current_section = 6
+            current_gender = None
+            current_sport = None
+            continue
+        if "7. TỶ LỆ VĐV HOẠT ĐỘNG THEO PHÒNG BAN" in upper:
+            current_section = 7
+            current_gender = None
+            current_sport = None
+            continue
+
+        # Mục 1 (hoặc dòng tổng quan ở đầu văn bản legacy chưa đánh số mục)
+        if current_section in (None, 1):
+            if "Thời gian diễn ra:" in ln and not (extracted_start and extracted_end):
+                m = re.search(r"(\d{4}-\d{2}-\d{2})\s+đến\s+(\d{4}-\d{2}-\d{2})", ln)
+                if m:
+                    extracted_start, extracted_end = m.group(1), m.group(2)
+            elif "Tổng số VĐV tham gia:" in ln:
+                rhs = ln.split(":", 1)[1]
+                kpis["total_registered_athletes"] = int(round(_extract_leading_number(rhs)))
+                s_val, n_val = _extract_sso_split(rhs)
+                kpis["sso_athletes"] = int(round(s_val))
+                kpis["non_sso_athletes"] = int(round(n_val))
+            elif "Tổng lượt hoạt động:" in ln:
+                rhs = ln.split(":", 1)[1]
+                kpis["total_activities"] = int(round(_extract_leading_number(rhs)))
+                s_val, n_val = _extract_sso_split(rhs)
+                kpis["sso_activities"] = int(round(s_val))
+                kpis["non_sso_activities"] = int(round(n_val))
+            elif "Tổng quãng đường:" in ln:
+                rhs = ln.split(":", 1)[1]
+                kpis["total_distance_km"] = round(_extract_leading_number(rhs), 1)
+                s_val, n_val = _extract_sso_split(rhs)
+                kpis["sso_distance_km"] = round(s_val, 1)
+                kpis["non_sso_distance_km"] = round(n_val, 1)
+            elif "Tổng calo tiêu thụ:" in ln:
+                rhs = ln.split(":", 1)[1]
+                kpis["total_kcal"] = int(round(_extract_leading_number(rhs)))
+                s_val, n_val = _extract_sso_split(rhs)
+                kpis["sso_kcal"] = int(round(s_val))
+                kpis["non_sso_kcal"] = int(round(n_val))
+            elif "Tổng thời gian vận động:" in ln:
+                rhs = ln.split(":", 1)[1]
+                kpis["total_hours"] = round(_extract_leading_number(rhs), 1)
+                s_val, n_val = _extract_sso_split(rhs)
+                kpis["sso_hours"] = round(s_val, 1)
+                kpis["non_sso_hours"] = round(n_val, 1)
+            elif "Tổng chi phí giải thưởng:" in ln:
+                kpis["total_reward_amount"] = int(round(_extract_leading_number(ln.split(":", 1)[1])))
+            continue
+
+        if current_section == 2:
+            m_main = _SPORT_MAIN_RE.match(ln)
+            if m_main:
+                current_sport = {
+                    "sport_type": m_main.group(1).strip(),
+                    "count": int(round(_parse_num(m_main.group(2)))),
+                    "total_km": round(_parse_num(m_main.group(3)), 1),
+                    "total_kcal": round(_parse_num(m_main.group(4)), 1),
+                    "sso_count": 0,
+                    "sso_km": 0.0,
+                    "sso_kcal": 0.0,
+                    "non_sso_count": 0,
+                    "non_sso_km": 0.0,
+                    "non_sso_kcal": 0.0,
+                    "share_pct": 0.0,
+                    "kcal_pct": 0.0,
+                }
+                sports.append(current_sport)
+                continue
+            if current_sport is not None:
+                m_sso = _SPORT_SSO_RE.match(ln)
+                if m_sso:
+                    current_sport["sso_count"] = int(round(_parse_num(m_sso.group(1))))
+                    current_sport["sso_km"] = round(_parse_num(m_sso.group(2)), 1)
+                    current_sport["sso_kcal"] = round(_parse_num(m_sso.group(3)), 1)
+                    continue
+                m_guest = _SPORT_GUEST_RE.match(ln)
+                if m_guest:
+                    current_sport["non_sso_count"] = int(round(_parse_num(m_guest.group(1))))
+                    current_sport["non_sso_km"] = round(_parse_num(m_guest.group(2)), 1)
+                    current_sport["non_sso_kcal"] = round(_parse_num(m_guest.group(3)), 1)
+                    continue
+            continue
+
+        if current_section in (3, 4):
+            if ln.startswith("[") and ln.endswith("]:"):
+                tag = upper
+                if "NỮ" in tag:
+                    current_gender = "Nữ"
+                elif "NAM" in tag:
+                    current_gender = "Nam"
+                continue
+            if current_gender not in ("Nam", "Nữ"):
+                continue
+            if current_section == 3:
+                m_rw = _RUN_WALK_ROW_RE.match(ln)
+                if m_rw:
+                    rows = run_walk_top[current_gender]
+                    rows.append({
+                        "rank": len(rows) + 1,
+                        "athlete_id": None,
+                        "full_name": m_rw.group(1).strip(),
+                        "department": m_rw.group(2).strip() or "Chưa rõ",
+                        "avatar_url": "",
+                        "total_dist": round(_parse_num(m_rw.group(3)), 1),
+                        "total_kcal": int(round(_parse_num(m_rw.group(4)))),
+                        "total_hours": 0.0,
+                        "act_count": int(round(_parse_num(m_rw.group(5)))),
+                    })
+            else:
+                m_sso_row = _SSO_KCAL_ROW_RE.match(ln)
+                if m_sso_row:
+                    rows = sso_kcal_top[current_gender]
+                    rows.append({
+                        "rank": len(rows) + 1,
+                        "athlete_id": None,
+                        "full_name": m_sso_row.group(1).strip(),
+                        "department": m_sso_row.group(2).strip() or "Chưa rõ",
+                        "avatar_url": "",
+                        "total_dist": round(_parse_num(m_sso_row.group(4)), 1),
+                        "total_kcal": int(round(_parse_num(m_sso_row.group(3)))),
+                        "total_hours": 0.0,
+                        "act_count": 0,
+                    })
+            continue
+
+        if current_section == 5:
+            m_dept = _DEPT_RANK_ROW_RE.match(ln)
+            if m_dept:
+                dept_name = m_dept.group(1).strip() or "Chưa rõ"
+                avg_val = _parse_num(m_dept.group(2))
+                unit = m_dept.group(3).lower()
+                active = int(m_dept.group(4))
+                members = int(m_dept.group(5))
+                total_km = round(_parse_num(m_dept.group(6)), 1)
+                total_kcal = int(round(_parse_num(m_dept.group(7))))
+                if unit == "km":
+                    ranking_metric = "distance"
+                    avg_km = round(avg_val, 2)
+                    avg_kcal = int(round(total_kcal / members)) if members > 0 else 0
+                else:
+                    avg_kcal = int(round(avg_val))
+                    avg_km = round(total_km / members, 2) if members > 0 else 0.0
+                dept_ranking.append({
+                    "rank": len(dept_ranking) + 1,
+                    "department": dept_name,
+                    "members": members,
+                    "active": active,
+                    "participation_rate": int(round(active / members * 100.0)) if members > 0 else 0,
+                    "total_km": total_km,
+                    "total_kcal": total_kcal,
+                    "total_hours": 0.0,
+                    "avg_kcal": avg_kcal,
+                    "avg_km": avg_km,
+                })
+            continue
+
+        if current_section == 6:
+            if "Tổng VĐV đạt thưởng:" in ln:
+                reward_athletes_count = int(round(_extract_leading_number(ln.split(":", 1)[1])))
+            elif "Tổng tiền thưởng:" in ln:
+                reward_total_amount = int(round(_extract_leading_number(ln.split(":", 1)[1])))
+                if kpis["total_reward_amount"] == 0:
+                    kpis["total_reward_amount"] = reward_total_amount
+            elif "Phân bổ giới tính:" in ln:
+                m_g = _REWARD_GENDER_RE.search(ln)
+                if m_g:
+                    reward_gender_total = {
+                        "Nam": int(round(_parse_num(m_g.group(1)))),
+                        "Nữ": int(round(_parse_num(m_g.group(2)))),
+                    }
+            else:
+                m_rd = _REWARD_DEPT_RE.match(ln)
+                if m_rd:
+                    reward_by_dept.append({
+                        "department": m_rd.group(1).strip(),
+                        "count": int(round(_parse_num(m_rd.group(2)))),
+                        "total": int(round(_parse_num(m_rd.group(3)))),
+                    })
+            continue
+
+        if current_section == 7:
+            m_part = _PARTICIPATION_RE.match(ln)
+            if m_part:
+                participation.append({
+                    "department": m_part.group(1).strip(),
+                    "active": int(m_part.group(2)),
+                    "registered": int(m_part.group(3)),
+                    "rate": int(m_part.group(4)),
+                })
+
+    # Tính tỷ trọng % cho các bộ môn
+    if sports:
+        base_cnt = kpis["total_activities"] or sum(s["count"] for s in sports)
+        base_kcal = kpis["total_kcal"] or sum(s["total_kcal"] for s in sports)
+        for s in sports:
+            s["share_pct"] = round(s["count"] / base_cnt * 100.0, 1) if base_cnt > 0 else 0.0
+            s["kcal_pct"] = round(s["total_kcal"] / base_kcal * 100.0, 1) if base_kcal > 0 else 0.0
+
+    # Tính lại số VĐV hoạt động thực tế từ Mục 7 nếu có
+    if participation:
+        total_active = sum(p["active"] for p in participation)
+        sso_active = sum(
+            p["active"] for p in participation if (p["department"] or "").strip().upper().startswith("SSO")
+        )
+        kpis["participating_athletes"] = total_active
+        kpis["sso_active_athletes"] = sso_active
+        kpis["non_sso_active_athletes"] = max(0, total_active - sso_active)
+    else:
+        kpis["participating_athletes"] = kpis["total_registered_athletes"]
+        kpis["sso_active_athletes"] = kpis["sso_athletes"]
+        kpis["non_sso_active_athletes"] = kpis["non_sso_athletes"]
+
+    if reward_total_amount == 0 and kpis["total_reward_amount"] > 0:
+        reward_total_amount = kpis["total_reward_amount"]
 
     has_structured_kpis = (
         kpis["total_activities"] > 0
         or kpis["total_distance_km"] > 0
         or kpis["total_kcal"] > 0
     )
+    has_structured_details = bool(
+        sports
+        or run_walk_top["Nam"]
+        or run_walk_top["Nữ"]
+        or sso_kcal_top["Nam"]
+        or sso_kcal_top["Nữ"]
+        or dept_ranking
+        or reward_by_dept
+        or participation
+    )
 
     return {
         "schema": "sso-hc.summary-snapshot/v1",
         "is_legacy": True,
-        "has_data": has_structured_kpis or bool(lines),
+        "has_data": has_structured_kpis or has_structured_details or bool(lines),
         "has_structured_kpis": has_structured_kpis,
+        "has_structured_details": has_structured_details,
         "event_title": title,
         "source_event_title": title,
+        "ranking_metric": ranking_metric,
         "period_type": "legacy",
         "period_label": period_label or "Sự kiện lịch sử",
         "start_date": extracted_start,
@@ -837,13 +1157,81 @@ def parse_legacy_summary_text(
         "start_date_vi": _fmt_date_vi(extracted_start),
         "end_date_vi": _fmt_date_vi(extracted_end),
         "kpis": kpis,
-        "sports": [],
-        "run_walk_top": {"Nam": [], "Nữ": []},
-        "sso_kcal_top": {"Nam": [], "Nữ": []},
-        "dept_ranking": [],
-        "rewards": {"total_amount": kpis["total_reward_amount"], "reward_athletes_count": 0, "gender_total": {"Nam": 0, "Nữ": 0}, "by_department": []},
-        "participation": [],
+        "sports": sports,
+        "run_walk_top": run_walk_top,
+        "sso_kcal_top": sso_kcal_top,
+        "dept_ranking": dept_ranking,
+        "rewards": {
+            "total_amount": reward_total_amount,
+            "reward_athletes_count": reward_athletes_count,
+            "gender_total": reward_gender_total,
+            "by_department": reward_by_dept,
+        },
+        "participation": participation,
         "monthly_trend": [],
         "highlights": {},
         "raw_lines": lines[:40],
     }
+
+
+def enrich_legacy_slide_data_from_db(
+    db: Session,
+    event: Any,
+    slide_data: dict[str, Any],
+) -> dict[str, Any]:
+    """Supplement legacy slide data with monthly_trend & highlights from matching source CompetitionEvent without overwriting archived KPIs/tables."""
+    if not slide_data or not slide_data.get("is_legacy"):
+        return slide_data
+    if not slide_data.get("has_structured_kpis"):
+        return slide_data
+    has_trend = bool(slide_data.get("monthly_trend"))
+    hl_existing = slide_data.get("highlights") or {}
+    has_highlights = any(bool(v) for v in hl_existing.values())
+    if has_trend and has_highlights:
+        return slide_data
+
+    comp = None
+    source_event_id = getattr(event, "source_event_id", None)
+    if source_event_id:
+        comp = db.query(CompetitionEvent).filter(CompetitionEvent.id == source_event_id).first()
+    else:
+        title_norm = (getattr(event, "title", None) or "").strip().lower()
+        if title_norm:
+            q = db.query(CompetitionEvent).filter(func.lower(func.trim(CompetitionEvent.title)) == title_norm)
+            s_date = (slide_data.get("start_date") or "").strip()
+            e_date = (slide_data.get("end_date") or "").strip()
+            if s_date and e_date:
+                q = q.filter(CompetitionEvent.start_date == s_date, CompetitionEvent.end_date == e_date)
+            comp = q.first()
+
+    if not comp:
+        return slide_data
+
+    eff_start = (slide_data.get("start_date") or getattr(comp, "start_date", None) or "2020-01-01").strip()
+    eff_end = (slide_data.get("end_date") or getattr(comp, "end_date", None) or "2030-12-31").strip()
+    allowed_sports = [s.strip() for s in (comp.ranking_sports or "All").split(",") if s.strip()]
+    base_act_filters = [
+        Activity.event_id == comp.id,
+        Activity.activity_date >= str(eff_start),
+        Activity.activity_date <= str(eff_end),
+        valid_activity_clause(),
+    ]
+
+    monthly_trend, highlights = _compute_trend_and_highlights(db, base_act_filters, allowed_sports)
+    added = False
+    if not has_trend and monthly_trend:
+        slide_data["monthly_trend"] = monthly_trend
+        added = True
+    if not has_highlights and any(bool(v) for v in highlights.values()):
+        slide_data["highlights"] = highlights
+        added = True
+
+    if added:
+        slide_data["source_event_title"] = comp.title
+        slide_data["supplemental_source"] = {
+            "source": "live_db",
+            "event_id": comp.id,
+            "note": "Biểu đồ theo tháng & điểm nhấn được bổ sung từ dữ liệu hoạt động trong DB; toàn bộ số liệu tổng kết giữ nguyên theo bản chốt lịch sử.",
+        }
+
+    return slide_data

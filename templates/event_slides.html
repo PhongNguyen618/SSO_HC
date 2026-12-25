@@ -855,12 +855,23 @@
     }
 
     function renderSlideTrendsAndHighlights(d) {
-      if (!d.has_data || d.is_legacy) return "";
+      if (!d.has_data) return "";
       const k = d.kpis || {};
       const trend = Array.isArray(d.monthly_trend) ? d.monthly_trend : [];
       const hl = d.highlights || {};
+      const hasSplit = (
+        Number(k.sso_activities || 0) + Number(k.non_sso_activities || 0) > 0 ||
+        Number(k.sso_kcal || 0) + Number(k.non_sso_kcal || 0) > 0
+      );
+      const hasHl = Boolean(
+        hl.most_active_athlete || hl.longest_activity || hl.highest_kcal_activity || hl.busiest_day
+      );
+      if (!hasSplit && !trend.length && !hasHl) return "";
       const maxKcal = trend.reduce((acc, m) => Math.max(acc, Number(m.total_kcal || 0)), 0) || 1;
 
+      const emptyTrendMsg = d.is_legacy
+        ? "Bản chốt lịch sử không lưu chuỗi phân bổ theo tháng."
+        : "Chưa có chuỗi phân bổ theo tháng.";
       const trendBars = trend.length ? `
         <div class="month-chart">
           ${trend.map(m => {
@@ -872,7 +883,7 @@
                 <div class="month-lbl">${escapeHtml(m.label)} (${fmtNum(m.activities)})</div>
               </div>`;
           }).join("")}
-        </div>` : `<div class="empty-notice">Chưa có chuỗi phân bổ theo tháng.</div>`;
+        </div>` : `<div class="empty-notice">${emptyTrendMsg}</div>`;
 
       const hlCards = [];
       if (hl.most_active_athlete) {
@@ -912,6 +923,10 @@
           </div>`);
       }
 
+      const supplementalNote = (d.supplemental_source && d.supplemental_source.note && (trend.length || hlCards.length))
+        ? `<div style="font-size:11px; color:rgba(226,232,240,0.7); margin:-6px 0 10px 0; line-height:1.4;">${escapeHtml(d.supplemental_source.note)}</div>`
+        : "";
+
       return `
         <section class="guide-slide" data-title="Xu hướng &amp; Điểm nhấn">
           <div class="slide-fit">
@@ -929,6 +944,7 @@
               </div>
               <div class="board-card">
                 <div class="board-title"><span>📊 KCAL theo tháng &amp; Điểm nhấn nổi bật</span></div>
+                ${supplementalNote}
                 ${trendBars}
                 ${hlCards.length ? `<div class="highlight-grid">${hlCards.join("")}</div>` : ""}
               </div>
@@ -1162,6 +1178,7 @@
             </div>
             <div class="board-card">
               <div class="board-title"><span>📋 Chi tiết tiền thưởng theo Phòng ban</span></div>
+              ${list.length ? `
               <table class="slide-table">
                 <thead>
                   <tr>
@@ -1180,7 +1197,7 @@
                       <td class="num"><strong>${fmtNum(item.total)} VNĐ</strong></td>
                     </tr>`).join("")}
                 </tbody>
-              </table>
+              </table>` : `<div class="empty-notice">Bản ghi không có chi tiết tiền thưởng theo từng phòng ban.</div>`}
             </div>
           </div>
         </section>`;
@@ -1262,6 +1279,16 @@
 
     function renderSlideLegacyText(d) {
       if (!d.is_legacy || !Array.isArray(d.raw_lines) || !d.raw_lines.length) return "";
+      const hasStructuredDetails = Boolean(
+        d.has_structured_details ||
+        (Array.isArray(d.sports) && d.sports.length) ||
+        (d.run_walk_top && ((d.run_walk_top["Nam"] || []).length || (d.run_walk_top["Nữ"] || []).length)) ||
+        (d.sso_kcal_top && ((d.sso_kcal_top["Nam"] || []).length || (d.sso_kcal_top["Nữ"] || []).length)) ||
+        (Array.isArray(d.dept_ranking) && d.dept_ranking.length) ||
+        (d.rewards && Array.isArray(d.rewards.by_department) && d.rewards.by_department.length) ||
+        (Array.isArray(d.participation) && d.participation.length)
+      );
+      if (hasStructuredDetails) return "";
       return `
         <section class="guide-slide" data-title="Nội dung tổng kết">
           <div class="slide-fit">

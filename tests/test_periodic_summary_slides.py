@@ -21,6 +21,7 @@ from backend.database import (
 from backend.summary_analytics import (
     build_event_summary_data,
     compute_period_bounds,
+    enrich_legacy_slide_data_from_db,
     parse_legacy_summary_text,
     render_summary_text,
 )
@@ -324,6 +325,210 @@ class PeriodicSummarySlidesTests(unittest.TestCase):
             parsed_legacy = parse_legacy_summary_text(legacy.title, legacy.summary_text)
             self.assertTrue(parsed_legacy["is_legacy"])
             self.assertTrue(parsed_legacy["has_data"])
+            self.assertFalse(parsed_legacy["has_structured_details"])
+        finally:
+            main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
+
+    def test_parse_legacy_summary_text_full_7_sections_roundtrip(self):
+        comp = self._seed_ongoing_competition_with_q3_and_q4_data()
+        for metric in ("kcal", "distance"):
+            comp.ranking_metric = metric
+            self.db.commit()
+            live_data = build_event_summary_data(
+                self.db,
+                comp,
+                start_date=comp.start_date,
+                end_date=comp.end_date,
+                period_type="full_event",
+                period_label="Toàn bộ giải đấu",
+            )
+            text = render_summary_text(live_data)
+            parsed = parse_legacy_summary_text(comp.title, text)
+
+            self.assertTrue(parsed["is_legacy"])
+            self.assertTrue(parsed["has_data"])
+            self.assertTrue(parsed["has_structured_kpis"])
+            self.assertTrue(parsed["has_structured_details"])
+            self.assertEqual(parsed["ranking_metric"], metric)
+            self.assertEqual(parsed["start_date"], comp.start_date)
+            self.assertEqual(parsed["end_date"], comp.end_date)
+
+            for key in (
+                "total_registered_athletes",
+                "participating_athletes",
+                "sso_athletes",
+                "non_sso_athletes",
+                "sso_active_athletes",
+                "non_sso_active_athletes",
+                "total_activities",
+                "sso_activities",
+                "non_sso_activities",
+                "total_distance_km",
+                "sso_distance_km",
+                "non_sso_distance_km",
+                "total_kcal",
+                "sso_kcal",
+                "non_sso_kcal",
+                "total_hours",
+                "sso_hours",
+                "non_sso_hours",
+                "total_reward_amount",
+            ):
+                self.assertEqual(parsed["kpis"][key], live_data["kpis"][key], msg=f"metric={metric} key={key}")
+
+            self.assertEqual(len(parsed["sports"]), len(live_data["sports"]))
+            self.assertEqual(parsed["sports"][0]["sport_type"], live_data["sports"][0]["sport_type"])
+            self.assertEqual(parsed["sports"][0]["sso_count"], live_data["sports"][0]["sso_count"])
+            self.assertEqual(parsed["sports"][0]["non_sso_kcal"], live_data["sports"][0]["non_sso_kcal"])
+
+            self.assertEqual(len(parsed["run_walk_top"]["Nam"]), len(live_data["run_walk_top"]["Nam"]))
+            self.assertEqual(len(parsed["run_walk_top"]["Nữ"]), len(live_data["run_walk_top"]["Nữ"]))
+            self.assertEqual(len(parsed["sso_kcal_top"]["Nam"]), len(live_data["sso_kcal_top"]["Nam"]))
+            self.assertEqual(len(parsed["dept_ranking"]), len(live_data["dept_ranking"]))
+            self.assertEqual(parsed["rewards"], live_data["rewards"])
+            self.assertEqual(parsed["participation"], live_data["participation"])
+
+    def test_parse_legacy_summary_text_sso50_format_and_hybrid_enrichment(self):
+        comp = CompetitionEvent(
+            title="SSO50 – Chung Một Hành Trình",
+            strava_club_id="2200313",
+            start_date="2026-06-16",
+            end_date="2026-08-04",
+            is_active=False,
+            ranking_metric="kcal",
+            ranking_sports="All",
+        )
+        ath = Athlete(
+            full_name="Nguyễn Văn A",
+            department="SSO - CNTT & SCADA",
+            gender="Nam",
+            weight=70.0,
+            strava_name="NVA",
+            is_active=True,
+        )
+        self.db.add_all([comp, ath])
+        self.db.commit()
+        self.db.refresh(comp)
+        self.db.refresh(ath)
+        self.db.add(CompetitionRegistration(athlete_id=ath.id, event_id=comp.id))
+        # Cố tình tạo số liệu DB khác hẳn bản chốt trong summary_text để xác nhận không bị ghi đè KPI/bảng
+        self.db.add(Activity(
+            id="act_sso50_1",
+            athlete_id=ath.id,
+            event_id=comp.id,
+            athlete_name_raw="NVA",
+            name="Morning Run",
+            type="Run",
+            sport_type="Run",
+            distance_km=10.5,
+            moving_time_min=60.0,
+            elapsed_time_min=62.0,
+            pace_min_km=5.7,
+            elevation_gain_m=15.0,
+            activity_date="2026-07-02",
+            activity_time="06:00",
+            kcal_burned=650.0,
+            mets_value=9.0,
+            is_suspicious=False,
+        ))
+
+        sso50_text = """🏆 SƠ KẾT PHONG TRÀO THỂ THAO - SSO50 – CHUNG MỘT HÀNH TRÌNH 🏆
+==================================================
+
+📊 1. TỔNG QUAN GIẢI ĐẤU:
+  - Thời gian diễn ra: 2026-06-16 đến 2026-08-04
+  - Tổng số VĐV tham gia: 134 VĐV (SSO: 46 | Ngoài SSO: 88)
+  - Tổng lượt hoạt động: 3,628 lượt (SSO: 1,328 | Ngoài SSO: 2,300)
+  - Tổng quãng đường: 20,756.1 km (SSO: 4,551.3 km | Ngoài SSO: 16,204.8 km)
+  - Tổng calo tiêu thụ: 1,726,165 KCAL (SSO: 574,046 KCAL | Ngoài SSO: 1,152,119 KCAL)
+  - Tổng thời gian vận động: 3,216.3 giờ (SSO: 1,163.1h | Ngoài SSO: 2,053.2h)
+  - Tổng chi phí giải thưởng: 16,950,000 VNĐ
+
+🚴 2. THỐNG KÊ THEO MÔN THỂ THAO:
+  • Môn Run: 2,183 lượt | 16,918.170000000002 km | 1,212,001.0 KCAL
+    + Khối SSO: 449 lượt (3,432.68 km, 252,582.0 KCAL)
+    + Khối Khách mời: 1,734 lượt (13,485.490000000002 km, 959,419.0 KCAL)
+
+🏃 3. BẢNG XẾP HẠNG VĐV CHẠY & ĐI BỘ (TOÀN BỘ VĐV):
+  [NAM]:
+    🥇 Trần Ngọc Báu (CÔNG TY NHIỆT ĐIỆN PHÚ MỸ): 955.5 km / 68,057 kcal (115 buổi)
+  [NỮ]:
+    🥇 Hoàng Thị Hà (SSO - KẾ HOẠCH): 1200.7 km / 73,197 kcal (150 buổi)
+
+🔥 4. BẢNG XẾP HẠNG VĐV SSO THEO KCAL TÍCH LŨY:
+  [NAM - SSO]:
+    🥇 Huỳnh Ngọc Nhiên (SSO - PHƯƠNG THỨC): 79,770 KCAL (177.5 km)
+  [NỮ - SSO]:
+    🥇 Hoàng Thị Hà (SSO - KẾ HOẠCH): 89,226 KCAL (1200.7 km)
+
+🏢 5. BẢNG XẾP HẠNG PHÒNG BAN (TOÀN BỘ PHÒNG BAN):
+  🥇 SSO - KẾ HOẠCH: TB 30,815 kcal/người (3/3 VĐV tham gia | Tổng 1266.3 km | 92,445 kcal)
+
+💰 6. TỔNG HỢP CHI PHÍ GIẢI THƯỞNG (TOÀN BỘ PHÒNG BAN):
+  - Tổng VĐV đạt thưởng: 35 VĐV
+  - Tổng tiền thưởng: 16,950,000 VNĐ
+  - Phân bổ giới tính: Nam 11,910,000 VNĐ | Nữ 5,040,000 VNĐ
+  - Chi tiết theo phòng ban:
+    + SSO - CNTT & SCADA: 4 VĐV (405,000 VNĐ)
+
+📈 7. TỶ LỆ VĐV HOẠT ĐỘNG THEO PHÒNG BAN:
+  • SSO - CNTT & SCADA: 5/5 VĐV (100%)
+  • CÔNG TY NHIỆT ĐIỆN PHÚ MỸ: 43/48 VĐV (90%)
+"""
+        arch_match = ArchivedEvent(
+            title="SSO50 – Chung Một Hành Trình",
+            banner_image="/branding/default_banner.jpg",
+            summary_text=sso50_text,
+            snapshot_json=None,
+        )
+        arch_orphan = ArchivedEvent(
+            title="Giải Cũ Không Còn Nguồn",
+            banner_image="/branding/default_banner.jpg",
+            summary_text=sso50_text,
+            snapshot_json=None,
+        )
+        self.db.add_all([arch_match, arch_orphan])
+        self.db.commit()
+        self.db.refresh(arch_match)
+        self.db.refresh(arch_orphan)
+
+        main_mod.app.dependency_overrides[main_mod.get_db] = self._override_get_db
+        try:
+            client = TestClient(main_mod.app)
+
+            # Có giải nguồn khớp -> giữ nguyên KPI/bảng từ summary_text, chỉ bổ sung monthly_trend & highlights
+            res_match = client.get(f"/api/event/{arch_match.id}/slides-data")
+            self.assertEqual(res_match.status_code, 200)
+            sd = res_match.json()["slide_data"]
+            self.assertEqual(sd["kpis"]["total_activities"], 3628)
+            self.assertEqual(sd["kpis"]["sso_activities"], 1328)
+            self.assertEqual(sd["kpis"]["non_sso_activities"], 2300)
+            self.assertEqual(sd["kpis"]["total_distance_km"], 20756.1)
+            self.assertEqual(sd["kpis"]["total_kcal"], 1726165)
+            self.assertEqual(sd["kpis"]["participating_athletes"], 48)
+            self.assertEqual(sd["kpis"]["sso_active_athletes"], 5)
+            self.assertEqual(sd["sports"][0]["total_km"], 16918.2)
+            self.assertEqual(sd["rewards"]["by_department"][0]["department"], "SSO - CNTT & SCADA")
+            self.assertEqual(sd["rewards"]["by_department"][0]["total"], 405000)
+            self.assertEqual(len(sd["monthly_trend"]), 1)
+            self.assertEqual(sd["monthly_trend"][0]["month"], "2026-07")
+            self.assertIsNotNone(sd["highlights"]["longest_activity"])
+            self.assertIn("supplemental_source", sd)
+
+            # HTML slides render ok (Jinja tojson escapes & -> \u0026 safely inside <script>)
+            html_res = client.get(f"/event/{arch_match.id}/slides")
+            self.assertEqual(html_res.status_code, 200)
+            self.assertIn(r"SSO - CNTT \u0026 SCADA", html_res.text)
+            self.assertIn("supplemental_source", html_res.text)
+
+            # Không có giải nguồn khớp -> không bịa monthly_trend/highlights
+            res_orphan = client.get(f"/api/event/{arch_orphan.id}/slides-data")
+            self.assertEqual(res_orphan.status_code, 200)
+            sd_orphan = res_orphan.json()["slide_data"]
+            self.assertEqual(sd_orphan["monthly_trend"], [])
+            self.assertEqual(sd_orphan["highlights"], {})
+            self.assertNotIn("supplemental_source", sd_orphan)
+            self.assertEqual(sd_orphan["kpis"]["total_activities"], 3628)
         finally:
             main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
 
