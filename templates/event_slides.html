@@ -492,6 +492,39 @@
     }
     .slide-table td.num, .slide-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
     .slide-table td.center, .slide-table th.center { text-align: center; }
+    .sport-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .sport-icon-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      line-height: 1;
+      flex-shrink: 0;
+      background: rgba(8, 72, 168, 0.1);
+      border: 1px solid rgba(8, 72, 168, 0.25);
+      background: color-mix(in srgb, var(--sport-accent, #0848A8) 14%, transparent);
+      border-color: color-mix(in srgb, var(--sport-accent, #0848A8) 32%, transparent);
+    }
+    .sport-name-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .sport-vi-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
 
     .podium-row {
       display: grid;
@@ -839,6 +872,55 @@
       }
     }
 
+    const SPORT_META = {
+      Run: { icon: "🏃", color: "#EA580C", vi: "Chạy bộ" },
+      TrailRun: { icon: "⛰️", color: "#B45309", vi: "Chạy địa hình" },
+      VirtualRun: { icon: "🏃", color: "#F97316", vi: "Chạy máy/ảo" },
+      Walk: { icon: "🚶", color: "#0284C7", vi: "Đi bộ" },
+      Hike: { icon: "🥾", color: "#15803D", vi: "Leo núi" },
+      Ride: { icon: "🚴", color: "#7C3AED", vi: "Đạp xe" },
+      VirtualRide: { icon: "🚴", color: "#8B5CF6", vi: "Đạp xe ảo" },
+      Velomobile: { icon: "🚲", color: "#6D28D9", vi: "Xe đạp nằm" },
+      Swim: { icon: "🏊", color: "#0891B2", vi: "Bơi lội" },
+      Workout: { icon: "💪", color: "#DC2626", vi: "Tập luyện" },
+      WeightTraining: { icon: "🏋️", color: "#475569", vi: "Tập tạ" },
+      Crossfit: { icon: "🤸", color: "#E11D48", vi: "Crossfit" },
+      HighIntensityIntervalTraining: { icon: "⚡", color: "#CA8A04", vi: "HIIT" },
+      Yoga: { icon: "🧘", color: "#9333EA", vi: "Yoga" },
+      Pilates: { icon: "🧘", color: "#C026D3", vi: "Pilates" },
+      Tennis: { icon: "🎾", color: "#65A30D", vi: "Quần vợt" },
+      Pickleball: { icon: "🏓", color: "#16A34A", vi: "Pickleball" },
+      Badminton: { icon: "🏸", color: "#0D9488", vi: "Cầu lông" },
+      TableTennis: { icon: "🏓", color: "#0284C7", vi: "Bóng bàn" },
+      Padel: { icon: "🎾", color: "#059669", vi: "Padel" },
+      Soccer: { icon: "⚽", color: "#16A34A", vi: "Bóng đá" },
+      Rowing: { icon: "🚣", color: "#2563EB", vi: "Chèo thuyền" },
+      Canoeing: { icon: "🛶", color: "#0284C7", vi: "Canoeing" },
+      Kayaking: { icon: "🛶", color: "#0369A1", vi: "Kayaking" },
+      Elliptical: { icon: "🦿", color: "#64748B", vi: "Máy chạy elip" },
+      StairStepper: { icon: "🪜", color: "#475569", vi: "Leo cầu thang" },
+      PhysicalTherapy: { icon: "🩺", color: "#0EA5E9", vi: "Vật lý trị liệu" },
+      Snowboard: { icon: "🏂", color: "#38BDF8", vi: "Trượt tuyết" },
+    };
+    const SPORT_META_LOWER = Object.fromEntries(
+      Object.entries(SPORT_META).map(([k, v]) => [k.toLowerCase(), v])
+    );
+
+    function getSportMeta(sportType) {
+      const key = String(sportType || "").trim();
+      return SPORT_META[key] || SPORT_META_LOWER[key.toLowerCase()] || { icon: "🏅", color: "#0848A8", vi: "" };
+    }
+
+    function renderSportCell(sportType) {
+      const meta = getSportMeta(sportType);
+      const rawName = String(sportType || "Khác");
+      const viPart = meta.vi ? `<span class="sport-vi-sub">(${escapeHtml(meta.vi)})</span>` : "";
+      return `<div class="sport-cell">
+        <span class="sport-icon-badge" style="--sport-accent:${escapeHtml(meta.color)}" aria-hidden="true">${meta.icon}</span>
+        <span class="sport-name-wrap"><strong>${escapeHtml(rawName)}</strong>${viPart}</span>
+      </div>`;
+    }
+
     function renderSlideOpening(d) {
       const k = d.kpis || {};
       const periodLine = (d.start_date_vi && d.end_date_vi)
@@ -1005,7 +1087,7 @@
           <div class="highlight-item">
             <div class="highlight-title">📏 Quãng đường đơn dài nhất</div>
             <div class="highlight-main">${escapeHtml(a.athlete_name)} — ${fmtNum(a.distance_km, 2)} km</div>
-            <div class="highlight-sub">${escapeHtml(a.activity_name)} (${escapeHtml(a.sport_type)})</div>
+            <div class="highlight-sub">${escapeHtml(a.activity_name)} (${getSportMeta(a.sport_type).icon} ${escapeHtml(a.sport_type)})</div>
           </div>`);
       }
       if (hl.highest_kcal_activity) {
@@ -1062,7 +1144,7 @@
       if (!sports.length) return "";
       const rowsHtml = sports.slice(0, 10).map(s => `
         <tr>
-          <td><strong>${escapeHtml(s.sport_type)}</strong></td>
+          <td>${renderSportCell(s.sport_type)}</td>
           <td class="num">${fmtNum(s.count)} (${fmtNum(s.share_pct, 1)}%)</td>
           <td class="num">${fmtNum(s.total_km, 1)} km</td>
           <td class="num"><strong>${fmtNum(s.total_kcal)} KCAL</strong></td>

@@ -520,7 +520,7 @@ class PeriodicSummarySlidesTests(unittest.TestCase):
             self.assertEqual(html_res.status_code, 200)
             self.assertIn(r"SSO - CNTT \u0026 SCADA", html_res.text)
             self.assertIn("supplemental_source", html_res.text)
-            for marker in ("month-bar-slot", "fmtCompactNum", "month-lbl-main", "month-lbl-sub", "supplemental-note"):
+            for marker in ("month-bar-slot", "fmtCompactNum", "month-lbl-main", "month-lbl-sub", "supplemental-note", "SPORT_META", "renderSportCell", "sport-icon-badge"):
                 self.assertIn(marker, html_res.text)
 
             # Không có giải nguồn khớp -> không bịa monthly_trend/highlights

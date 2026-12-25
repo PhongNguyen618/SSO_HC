@@ -1412,8 +1412,8 @@
                                         <i class="fa-brands fa-strava"></i> Đã Liên Kết API
                                     </span>
                                     {% elif ath.strava_athlete_id %}
-                                    <a href="https://www.strava.com/athletes/{{ ath.strava_athlete_id }}" target="_blank" class="badge" style="background: rgba(0, 173, 181, 0.12); color: #00adb5; border: 1px solid rgba(0, 173, 181, 0.3); padding: 0.25rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; transition: all 0.2s;" onmouseover="this.style.background='rgba(0, 173, 181, 0.25)'" onmouseout="this.style.background='rgba(0, 173, 181, 0.12)'" title="Đã khớp Strava ID (#{{ ath.strava_athlete_id }}) qua CLB. Nhấp để mở hồ sơ Strava cá nhân">
-                                        <i class="fa-solid fa-id-badge"></i> ID: {{ ath.strava_athlete_id }}
+                                    <a href="https://www.strava.com/athletes/{{ ath.strava_athlete_id }}" target="_blank" class="badge" style="background: rgba(0, 173, 181, 0.12); color: #00adb5; border: 1px solid rgba(0, 173, 181, 0.3); padding: 0.25rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; transition: all 0.2s; white-space: nowrap;" onmouseover="this.style.background='rgba(0, 173, 181, 0.25)'" onmouseout="this.style.background='rgba(0, 173, 181, 0.12)'" title="Chưa có OAuth API cá nhân (đang đồng bộ nhờ cào CLB theo cookie strava_cookie). Đã khớp Strava ID #{{ ath.strava_athlete_id }} — nhấp để mở hồ sơ Strava cá nhân">
+                                        <i class="fa-solid fa-id-badge"></i> CLB • ID: {{ ath.strava_athlete_id }} (Chưa OAuth)
                                         <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.65rem; opacity: 0.7;"></i>
                                     </a>
                                     {% else %}

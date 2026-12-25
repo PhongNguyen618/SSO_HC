@@ -240,10 +240,40 @@ def scrape_club_activities_web(club_id: str, cookie: str = "") -> list:
     print(f"Sync Engine (Scraper): Fetching web page for club {club_id}...")
     response = requests.get(url, headers=headers, timeout=15)
     response.raise_for_status()
-    
+
     html_content = response.text
+    html_lower = (html_content or "").lower()
+
+    # Phát hiện bị Strava chuyển hướng sang trang đăng nhập (/login, /session, /onboarding) kể cả khi trả HTTP 200
+    final_url = (getattr(response, "url", "") or "").lower()
+    redirect_targets = [final_url]
+    for hist_resp in (getattr(response, "history", None) or []):
+        hist_headers = getattr(hist_resp, "headers", None) or {}
+        loc = hist_headers.get("Location") or hist_headers.get("location") or ""
+        if loc:
+            redirect_targets.append(str(loc).lower())
+        hist_url = (getattr(hist_resp, "url", "") or "").lower()
+        if hist_url:
+            redirect_targets.append(hist_url)
+
+    auth_redirect = any(
+        any(marker in target for marker in ("/login", "/session", "/onboarding"))
+        for target in redirect_targets
+    )
+    login_form_html = bool(cookie) and any(
+        marker in html_lower
+        for marker in ('action="/session"', 'id="login_form"', "<title>log in | strava</title>")
+    )
+    if auth_redirect or login_form_html:
+        raise RuntimeError(
+            "Cookie Strava (_strava4_session) đã hết hạn hoặc bị chuyển hướng sang trang đăng nhập (/login). "
+            "Vui lòng cập nhật lại strava_cookie trong Admin."
+        )
+
     activities = []
-    
+    found_react_feed = False
+    found_next_data = False
+
     # THẾ HỆ 1: Thử parse qua React Microfrontend props (Khi đã đăng nhập - Logged In)
     react_feed_matches = re.findall(r"data-react-class='Microfrontend'\s+data-react-props='([^']+)'", html_content)
     pre_fetched = []
@@ -252,6 +282,7 @@ def scrape_club_activities_web(club_id: str, cookie: str = "") -> list:
             decoded = html.unescape(m)
             data = json.loads(decoded)
             if data.get("scope") == "strava_feed":
+                found_react_feed = True
                 pre_fetched = data.get("appContext", {}).get("preFetchedEntries", [])
                 print(f"Sync Engine (Scraper): Found {len(pre_fetched)} entries in React Microfrontend props.")
                 break
@@ -351,6 +382,8 @@ def scrape_club_activities_web(club_id: str, cookie: str = "") -> list:
                 data = json.loads(next_data_match.group(1))
                 props = data.get("props", {})
                 page_props = props.get("pageProps", {})
+                if isinstance(page_props.get("preFetchedEntries"), list):
+                    found_next_data = True
                 pre_fetched = page_props.get("preFetchedEntries") or []
                 
                 if not pre_fetched:
@@ -368,7 +401,10 @@ def scrape_club_activities_web(club_id: str, cookie: str = "") -> list:
                                 if res:
                                     return res
                         return None
-                    pre_fetched = find_entries(page_props) or []
+                    found_list = find_entries(page_props)
+                    if isinstance(found_list, list):
+                        found_next_data = True
+                    pre_fetched = found_list or []
                     
                 print(f"Sync Engine (Scraper): Found {len(pre_fetched)} entries in Next.js props.")
                 
@@ -475,7 +511,31 @@ def scrape_club_activities_web(club_id: str, cookie: str = "") -> list:
                     })
             except Exception as json_err:
                 print(f"Sync Engine (Scraper): Error parsing Next.js JSON: {json_err}")
-            
+
+    if not found_react_feed and not found_next_data:
+        challenge_markers = (
+            "cf-challenge",
+            "just a moment",
+            "attention required! | cloudflare",
+            "verify you are human",
+            "g-recaptcha",
+            "h-captcha",
+        )
+        if any(marker in html_lower for marker in challenge_markers):
+            raise RuntimeError(
+                "Strava đang chặn yêu cầu cào web (trang xác minh chống bot / Cloudflare). "
+                "Vui lòng cập nhật lại cookie hoặc chuyển sang đồng bộ OAuth API."
+            )
+        if cookie:
+            raise RuntimeError(
+                "Không tìm thấy dữ liệu feed hoạt động từ Strava (cookie _strava4_session có thể đã hết hạn "
+                "hoặc Strava đã thay đổi cấu trúc trang). Vui lòng cập nhật lại strava_cookie trong Admin."
+            )
+        raise RuntimeError(
+            "Không tìm thấy dữ liệu feed hoạt động từ trang Strava Club "
+            "(trang yêu cầu đăng nhập hoặc đã thay đổi cấu trúc HTML)."
+        )
+
     return activities
 
 def refresh_user_strava_token(db, athlete, configs) -> str:
@@ -1333,15 +1393,24 @@ def _sync_club_activities_unlocked(event_id: int = None) -> dict:
             try:
                 sub_result = _sync_single_event(db, configs, access_token, ev)
                 total_new += sub_result.get("new_activities", 0)
-                result["details"].append({"event": ev.title, "status": sub_result["status"], "new": sub_result.get("new_activities", 0)})
+                detail_item = {"event": ev.title, "status": sub_result["status"], "new": sub_result.get("new_activities", 0)}
+                if sub_result.get("error"):
+                    detail_item["error"] = sub_result["error"]
+                result["details"].append(detail_item)
                 if sub_result["status"] == "error":
                     all_success = False
             except Exception as e:
                 db.rollback()
                 result["details"].append({"event": ev.title, "status": "error", "error": str(e)})
                 all_success = False
-        
-        result["status"] = "success" if all_success else "partial"
+
+        any_success = any(detail.get("status") == "success" for detail in result["details"])
+        if all_success:
+            result["status"] = "success"
+        elif any_success:
+            result["status"] = "partial"
+        else:
+            result["status"] = "error"
         result["new_activities"] = total_new
         if not all_success:
             errs = [detail.get("error") for detail in result.get("details", []) if detail.get("error")]
