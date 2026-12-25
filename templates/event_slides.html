@@ -345,6 +345,7 @@
       font-size: 13.5px;
       font-weight: 700;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .split-bar {
       height: 12px;
@@ -358,34 +359,99 @@
 
     .month-chart {
       display: flex;
-      align-items: flex-end;
-      gap: 12px;
-      height: 165px;
-      padding: 12px 10px 6px;
+      align-items: stretch;
+      gap: 10px;
+      height: 188px;
+      padding: 12px 10px 8px;
       background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 12px;
+      overflow: hidden;
     }
+    .month-chart.dense { gap: 5px; padding: 10px 8px 8px; }
+    .month-chart.ultra-dense { gap: 3px; padding: 10px 6px 8px; }
     .month-col {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-end;
       height: 100%;
       gap: 6px;
       min-width: 0;
     }
-    .month-val { font-size: 11.5px; font-weight: 800; color: var(--nsmo-blue); white-space: nowrap; }
-    body.theme-dark .month-val { color: #93C5FD; }
-    .month-bar {
+    .month-bar-slot {
+      flex: 1;
       width: 100%;
-      max-width: 54px;
-      border-radius: 8px 8px 4px 4px;
-      background: linear-gradient(180deg, #0E63D6, #0848A8);
-      min-height: 8px;
+      min-height: 0;
+      padding-top: 20px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
     }
-    .month-lbl { font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+    .month-bar {
+      position: relative;
+      width: 100%;
+      max-width: 48px;
+      border-radius: 7px 7px 3px 3px;
+      background: linear-gradient(180deg, #0E63D6, #0848A8);
+      min-height: 6px;
+      flex-shrink: 0;
+    }
+    .month-val {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--nsmo-blue);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .month-chart.dense .month-val { font-size: 10px; }
+    .month-chart.ultra-dense .month-val { font-size: 9px; }
+    body.theme-dark .month-val { color: #93C5FD; }
+    .month-lbl {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      width: 100%;
+      text-align: center;
+      line-height: 1.15;
+      flex-shrink: 0;
+    }
+    .month-lbl-main {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+    .month-chart.dense .month-lbl-main { font-size: 10.5px; }
+    .month-chart.ultra-dense .month-lbl-main { font-size: 9.5px; }
+    .month-lbl-sub {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .month-chart.dense .month-lbl-sub { font-size: 9.5px; }
+    .month-chart.ultra-dense .month-lbl-sub { font-size: 8.5px; }
+    .supplemental-note {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: -6px;
+      line-height: 1.4;
+    }
+    .board-title-meta {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
 
     .highlight-grid {
       display: grid;
@@ -398,6 +464,8 @@
       border-left: 4px solid var(--accent-gold);
       border-radius: 10px;
       padding: 10px 12px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     .highlight-title { font-size: 11.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
     .highlight-main { font-size: 14.5px; font-weight: 800; color: var(--text-main); margin-top: 3px; }
@@ -451,7 +519,9 @@
 
     .rate-list { display: flex; flex-direction: column; gap: 9px; }
     .rate-item { display: flex; flex-direction: column; gap: 4px; }
-    .rate-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; gap: 8px; }
+    .rate-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; gap: 8px; }
+    .rate-head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rate-head > span:last-child { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .rate-track { height: 10px; background: rgba(148, 163, 184, 0.24); border-radius: 999px; overflow: hidden; }
     .rate-fill { height: 100%; background: linear-gradient(90deg, #16A34A, #0E63D6); border-radius: 999px; }
 
@@ -731,6 +801,14 @@
       });
     }
 
+    function fmtCompactNum(val) {
+      const n = Number(val || 0);
+      if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+      if (n >= 10000) return `${Math.round(n / 1000)}k`;
+      if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+      return String(Math.round(n));
+    }
+
     function safeMediaUrl(url) {
       const s = String(url || "").trim();
       if (s.startsWith("/") || s.startsWith("https://") || s.startsWith("http://")) {
@@ -869,21 +947,47 @@
       if (!hasSplit && !trend.length && !hasHl) return "";
       const maxKcal = trend.reduce((acc, m) => Math.max(acc, Number(m.total_kcal || 0)), 0) || 1;
 
+      const isDense = trend.length > 6;
+      const isUltraDense = trend.length > 12;
+      const chartCls = `month-chart${isUltraDense ? " ultra-dense" : (isDense ? " dense" : "")}`;
+      const uniqueYears = new Set(
+        trend.map(m => String(m.month || m.label || "").split("-")[0]).filter(y => /^\d{4}$/.test(y))
+      );
+      const singleYear = uniqueYears.size === 1;
+
       const emptyTrendMsg = d.is_legacy
         ? "Bản chốt lịch sử không lưu chuỗi phân bổ theo tháng."
         : "Chưa có chuỗi phân bổ theo tháng.";
       const trendBars = trend.length ? `
-        <div class="month-chart">
+        <div class="${chartCls}">
           ${trend.map(m => {
-            const hPct = Math.max(8, Math.round((Number(m.total_kcal || 0) / maxKcal) * 100));
+            const hPct = Math.max(6, Math.round((Number(m.total_kcal || 0) / maxKcal) * 100));
+            const rawLbl = String(m.label || m.month || "");
+            let lblMain = rawLbl;
+            if (isDense) {
+              const parts = rawLbl.split("/");
+              if (parts.length === 2) {
+                lblMain = singleYear ? parts[0] : `${parts[0]}/${parts[1].slice(-2)}`;
+              }
+            }
+            const lblSub = isDense ? fmtNum(m.activities) : `${fmtNum(m.activities)} lượt`;
+            const valText = isDense ? fmtCompactNum(m.total_kcal) : fmtNum(m.total_kcal);
             return `
-              <div class="month-col" title="${escapeHtml(m.label)}: ${fmtNum(m.total_kcal)} KCAL | ${fmtNum(m.activities)} lượt">
-                <div class="month-val">${fmtNum(m.total_kcal)}</div>
-                <div class="month-bar" style="height:${hPct}%"></div>
-                <div class="month-lbl">${escapeHtml(m.label)} (${fmtNum(m.activities)})</div>
+              <div class="month-col" title="${escapeHtml(rawLbl)}: ${fmtNum(m.total_kcal)} KCAL | ${fmtNum(m.activities)} lượt">
+                <div class="month-bar-slot">
+                  <div class="month-bar" style="height:${hPct}%">
+                    <span class="month-val">${valText}</span>
+                  </div>
+                </div>
+                <div class="month-lbl">
+                  <span class="month-lbl-main">${escapeHtml(lblMain)}</span>
+                  <span class="month-lbl-sub">${escapeHtml(lblSub)}</span>
+                </div>
               </div>`;
           }).join("")}
         </div>` : `<div class="empty-notice">${emptyTrendMsg}</div>`;
+
+      const chartMeta = isDense ? `<span class="board-title-meta">Đơn vị: KCAL • dưới cột: lượt</span>` : "";
 
       const hlCards = [];
       if (hl.most_active_athlete) {
@@ -924,7 +1028,7 @@
       }
 
       const supplementalNote = (d.supplemental_source && d.supplemental_source.note && (trend.length || hlCards.length))
-        ? `<div style="font-size:11px; color:rgba(226,232,240,0.7); margin:-6px 0 10px 0; line-height:1.4;">${escapeHtml(d.supplemental_source.note)}</div>`
+        ? `<div class="supplemental-note">${escapeHtml(d.supplemental_source.note)}</div>`
         : "";
 
       return `
@@ -943,7 +1047,7 @@
                 ${renderSplitRow("Tổng thời gian tập luyện", k.sso_hours, k.non_sso_hours, "giờ", 1)}
               </div>
               <div class="board-card">
-                <div class="board-title"><span>📊 KCAL theo tháng &amp; Điểm nhấn nổi bật</span></div>
+                <div class="board-title"><span>📊 KCAL theo tháng &amp; Điểm nhấn nổi bật</span>${chartMeta}</div>
                 ${supplementalNote}
                 ${trendBars}
                 ${hlCards.length ? `<div class="highlight-grid">${hlCards.join("")}</div>` : ""}

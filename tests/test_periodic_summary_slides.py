@@ -520,6 +520,8 @@ class PeriodicSummarySlidesTests(unittest.TestCase):
             self.assertEqual(html_res.status_code, 200)
             self.assertIn(r"SSO - CNTT \u0026 SCADA", html_res.text)
             self.assertIn("supplemental_source", html_res.text)
+            for marker in ("month-bar-slot", "fmtCompactNum", "month-lbl-main", "month-lbl-sub", "supplemental-note"):
+                self.assertIn(marker, html_res.text)
 
             # Không có giải nguồn khớp -> không bịa monthly_trend/highlights
             res_orphan = client.get(f"/api/event/{arch_orphan.id}/slides-data")
