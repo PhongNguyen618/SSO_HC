@@ -215,6 +215,205 @@ class SyncScraperFailureTests(unittest.TestCase):
         finally:
             db.close()
 
+    def test_personal_api_403_does_not_wipe_athlete_refresh_token(self):
+        import requests as req_mod
+        from backend.database import Athlete
+        import time
+
+        db = self.Session()
+        try:
+            ath = Athlete(
+                full_name="Nguyễn Thanh Phong",
+                department="SSO - PHƯƠNG THỨC",
+                gender="Nam",
+                weight=70.0,
+                strava_name="Phong Nguyen Thanh",
+                strava_athlete_id="168881277",
+                strava_access_token="valid_access_token",
+                strava_refresh_token="valid_refresh_token",
+                strava_expires_at=str(int(time.time()) + 3600),
+                is_active=True,
+            )
+            db.add(ath)
+            db.commit()
+            db.refresh(ath)
+
+            fake_resp = MagicMock()
+            fake_resp.status_code = 403
+            fake_resp.text = '{"message":"Rate Limit Exceeded"}'
+            fake_resp.raise_for_status.side_effect = req_mod.HTTPError(
+                "403 Client Error: Forbidden", response=fake_resp
+            )
+
+            err_box = {}
+            with patch("requests.get", return_value=fake_resp):
+                acts = sync_engine.sync_athlete_activities_api(
+                    db, ath, "valid_access_token", "2026-01-01", error_out=err_box
+                )
+
+            db.refresh(ath)
+            self.assertIsNone(acts)
+            self.assertIn("403", err_box.get("error", ""))
+            self.assertEqual(ath.strava_refresh_token, "valid_refresh_token")
+        finally:
+            db.close()
+
+    def test_personal_api_401_clears_access_token_only_keeps_refresh_token(self):
+        import requests as req_mod
+        from backend.database import Athlete
+        import time
+
+        db = self.Session()
+        try:
+            ath = Athlete(
+                full_name="Nguyễn Thanh Phong",
+                department="SSO - PHƯƠNG THỨC",
+                gender="Nam",
+                weight=70.0,
+                strava_name="Phong Nguyen Thanh",
+                strava_athlete_id="168881277",
+                strava_access_token="expired_access_token",
+                strava_refresh_token="valid_refresh_token",
+                strava_expires_at=str(int(time.time()) + 3600),
+                is_active=True,
+            )
+            db.add(ath)
+            db.commit()
+            db.refresh(ath)
+
+            fake_resp = MagicMock()
+            fake_resp.status_code = 401
+            fake_resp.text = '{"message":"Authorization Error"}'
+            fake_resp.raise_for_status.side_effect = req_mod.HTTPError(
+                "401 Client Error: Unauthorized", response=fake_resp
+            )
+
+            err_box = {}
+            with patch("requests.get", return_value=fake_resp):
+                acts = sync_engine.sync_athlete_activities_api(
+                    db, ath, "expired_access_token", "2026-01-01", error_out=err_box
+                )
+
+            db.refresh(ath)
+            self.assertIsNone(acts)
+            self.assertIn("401", err_box.get("error", ""))
+            self.assertIsNone(ath.strava_access_token)
+            self.assertEqual(ath.strava_expires_at, "0")
+            self.assertEqual(ath.strava_refresh_token, "valid_refresh_token")
+        finally:
+            db.close()
+
+    def test_exchange_user_token_preserves_link_and_surfaces_warning_when_instant_sync_403(self):
+        import time
+        import urllib.parse
+        import requests as req_mod
+        from fastapi.testclient import TestClient
+        from backend import auth as auth_mod
+        from backend import main as main_mod
+        from backend.database import Athlete, CompetitionRegistration
+
+        db = self.Session()
+        try:
+            comp = CompetitionEvent(
+                title="SSO's HC",
+                strava_club_id="1534169",
+                start_date="2025-06-01",
+                end_date="2030-12-31",
+                is_active=True,
+            )
+            ath = Athlete(
+                full_name="Nguyễn Thanh Phong",
+                department="SSO - PHƯƠNG THỨC",
+                gender="Nam",
+                weight=70.0,
+                strava_name="Phong Nguyen Thanh",
+                strava_athlete_id="168881277",
+                is_active=True,
+            )
+            db.add_all([comp, ath])
+            db.commit()
+            db.refresh(comp)
+            db.refresh(ath)
+            db.add(CompetitionRegistration(athlete_id=ath.id, event_id=comp.id))
+            db.add(Config(key="strava_client_id", value="162169"))
+            db.add(Config(key="strava_client_secret", value="test_secret"))
+            db.commit()
+
+            state, nonce = auth_mod.create_oauth_state(db, "athlete_strava", str(ath.id))
+            ath_id = ath.id
+        finally:
+            db.close()
+
+        def _override_db():
+            s = self.Session()
+            try:
+                yield s
+            finally:
+                s.close()
+
+        fake_token_resp = MagicMock()
+        fake_token_resp.status_code = 200
+        fake_token_resp.raise_for_status = MagicMock()
+        fake_token_resp.json.return_value = {
+            "access_token": "new_access_123",
+            "refresh_token": "new_refresh_456",
+            "expires_at": int(time.time()) + 3600,
+            "athlete": {"id": 168881277, "firstname": "Phong", "lastname": "Nguyen Thanh"},
+        }
+
+        fake_acts_resp = MagicMock()
+        fake_acts_resp.status_code = 403
+        fake_acts_resp.text = '{"message":"Rate Limit Exceeded"}'
+        fake_acts_resp.raise_for_status.side_effect = req_mod.HTTPError(
+            "403 Client Error: Forbidden", response=fake_acts_resp
+        )
+
+        main_mod.app.dependency_overrides[main_mod.get_db] = _override_db
+        try:
+            client = TestClient(main_mod.app)
+            client.cookies.set(auth_mod.OAUTH_NONCE_COOKIE, nonce)
+            with (
+                patch("backend.main.requests.post", return_value=fake_token_resp),
+                patch("requests.get", return_value=fake_acts_resp),
+                patch.object(sync_engine, "backup_db_file"),
+            ):
+                cb_res = client.get(
+                    "/exchange_user_token",
+                    params={
+                        "code": "auth_code_xyz",
+                        "state": state,
+                        "scope": "read,activity:read_all,profile:read_all",
+                    },
+                    follow_redirects=False,
+                )
+
+            self.assertEqual(cb_res.status_code, 303)
+            loc = cb_res.headers["location"]
+            self.assertIn(f"/profile/{ath_id}?", loc)
+            self.assertIn("success=", loc)
+            self.assertIn("warning=", loc)
+            self.assertIn("403", urllib.parse.unquote(loc))
+
+            # Kiểm tra DB vẫn giữ refresh_token
+            verify_db = self.Session()
+            try:
+                ath_after = verify_db.query(Athlete).filter(Athlete.id == ath_id).first()
+                self.assertEqual(ath_after.strava_refresh_token, "new_refresh_456")
+            finally:
+                verify_db.close()
+
+            # Trang profile hiển thị đồng bộ: đã kết nối, <strong> thay vì **...**
+            prof_res = client.get(loc)
+            self.assertEqual(prof_res.status_code, 200)
+            self.assertIn("KẾT NỐI STRAVA THÀNH CÔNG!", prof_res.text)
+            self.assertIn("<strong>Nguyễn Thanh Phong</strong>", prof_res.text)
+            self.assertNotIn("**Nguyễn Thanh Phong**", prof_res.text)
+            self.assertIn("Đã kết nối Strava API", prof_res.text)
+            self.assertNotIn("Chưa liên kết • Kết nối Strava API", prof_res.text)
+            self.assertIn("403", prof_res.text)
+        finally:
+            main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
+
 
 if __name__ == "__main__":
     unittest.main()

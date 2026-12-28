@@ -3869,8 +3869,13 @@ def exchange_user_token(
             return response
 
         # Chỉ ghi token sau khi toàn bộ bước xác minh thành công.
-        athlete.strava_access_token = token_data.get("access_token")
-        athlete.strava_refresh_token = token_data.get("refresh_token")
+        access_token = (token_data.get("access_token") or "").strip()
+        refresh_token = (token_data.get("refresh_token") or "").strip()
+        if not refresh_token:
+            raise ValueError("Strava không trả về refresh_token hợp lệ.")
+
+        athlete.strava_access_token = access_token
+        athlete.strava_refresh_token = refresh_token
         athlete.strava_expires_at = str(token_data.get("expires_at") or "")
         athlete.strava_athlete_id = incoming_id
 
@@ -3896,16 +3901,36 @@ def exchange_user_token(
             db.rollback()
             print(f"Warning: could not link historical activities for athlete {athlete.id}: {link_err}")
 
+        sync_res = None
         try:
             from backend.sync_engine import sync_single_athlete_all_events
-            sync_single_athlete_all_events(db, athlete)
+            sync_res = sync_single_athlete_all_events(db, athlete)
         except Exception as sync_err:
             print(f"Error triggering instant sync for athlete {athlete.id}: {sync_err}")
+            sync_res = {"status": "error", "error": str(sync_err)}
 
-        response = RedirectResponse(
-            f"/profile/{athlete.id}?success={urllib.parse.quote('Đã xác minh và liên kết tài khoản Strava thành công!')}",
-            status_code=303,
-        )
+        try:
+            db.refresh(athlete)
+        except Exception:
+            pass
+
+        sync_err_msg = sync_res.get("error") if isinstance(sync_res, dict) else None
+        if not athlete.strava_refresh_token:
+            warn_txt = (
+                f"Liên kết Strava đã bị hủy trong quá trình kiểm tra quyền: {sync_err_msg}"
+                if sync_err_msg
+                else "Liên kết Strava không duy trì được refresh_token. Vui lòng thử liên kết lại và tick đầy đủ quyền activity:read_all."
+            )
+            redirect_url = f"/profile/{athlete.id}?warning={urllib.parse.quote(warn_txt)}"
+        elif sync_err_msg:
+            redirect_url = (
+                f"/profile/{athlete.id}?success={urllib.parse.quote('Đã xác minh và liên kết tài khoản Strava thành công!')}"
+                f"&warning={urllib.parse.quote(f'Chưa đồng bộ được hoạt động tức thì: {sync_err_msg}')}"
+            )
+        else:
+            redirect_url = f"/profile/{athlete.id}?success={urllib.parse.quote('Đã xác minh và liên kết tài khoản Strava thành công!')}"
+
+        response = RedirectResponse(redirect_url, status_code=303)
         response.delete_cookie(OAUTH_NONCE_COOKIE)
         return _set_athlete_session_cookie(response, request, db, athlete.id)
     except Exception as e:

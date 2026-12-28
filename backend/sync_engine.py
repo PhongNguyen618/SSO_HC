@@ -618,9 +618,10 @@ def refresh_user_strava_token(db, athlete, configs) -> str:
                 print(f"Sync Engine: Error clearing credentials: {db_err}")
     return None
 
-def sync_athlete_activities_api(db, athlete, access_token, start_date_str: str = None) -> list:
+def sync_athlete_activities_api(db, athlete, access_token, start_date_str: str = None, error_out: dict = None) -> list:
     """
     Gọi API Strava cá nhân lấy các hoạt động mới nhất của VĐV.
+    Nếu truyền error_out (dict), ghi thông báo lỗi chi tiết vào error_out["error"].
     """
     import requests
     
@@ -669,6 +670,12 @@ def sync_athlete_activities_api(db, athlete, access_token, start_date_str: str =
             if scopes_header:
                 granted_scopes = [s.strip().lower() for s in scopes_header.split(",")]
                 if "activity:read" not in granted_scopes and "activity:read_all" not in granted_scopes:
+                    msg = (
+                        f"Tài khoản Strava thiếu quyền đọc hoạt động (X-OAuth-Scopes: {scopes_header}). "
+                        "Vui lòng liên kết lại và tick đầy đủ quyền activity:read_all."
+                    )
+                    if error_out is not None:
+                        error_out["error"] = msg
                     print(f"Sync Engine: Athlete {athlete.full_name} lacks activity read permission (scopes: {scopes_header}). Unlinking automatically...")
                     try:
                         athlete.strava_access_token = None
@@ -687,17 +694,33 @@ def sync_athlete_activities_api(db, athlete, access_token, start_date_str: str =
                 break
             page += 1
         except Exception as e:
-            print(f"Sync Engine (User API): Error fetching page {page} for {athlete.full_name}: {e}")
-            # Tự động hủy liên kết nếu gặp lỗi xác thực 401 hoặc 403 từ Strava
-            if any(err_code in str(e) for err_code in ["401", "403"]):
-                print(f"Sync Engine: Auth error for {athlete.full_name} during activities fetch. Unlinking automatically...")
+            resp = getattr(e, "response", None)
+            status_code = getattr(resp, "status_code", None)
+            resp_body = ""
+            if resp is not None:
+                try:
+                    resp_body = str(resp.text or "").strip().replace("\n", " ")[:200]
+                except Exception:
+                    resp_body = ""
+            if status_code is not None:
+                err_detail = f"Strava API trả lỗi {status_code}" + (f": {resp_body}" if resp_body else f" ({e})")
+            else:
+                err_detail = f"Lỗi gọi Strava API cá nhân: {e}"
+            if error_out is not None:
+                error_out["error"] = err_detail
+            print(f"Sync Engine (User API): Error fetching page {page} for {athlete.full_name}: {err_detail}")
+            # KHÔNG xóa refresh_token khi /athlete/activities trả 403/429/401 — chỉ refresh_user_strava_token()
+            # nhận invalid_grant/invalid refresh_token mới là bằng chứng refresh_token bị thu hồi.
+            if status_code == 401:
+                print(f"Sync Engine: Clearing cached access_token for {athlete.full_name} on 401 (keeping refresh_token).")
                 try:
                     athlete.strava_access_token = None
-                    athlete.strava_refresh_token = None
-                    athlete.strava_expires_at = None
+                    athlete.strava_expires_at = "0"
                     db.commit()
                 except Exception as db_err:
-                    print(f"Sync Engine: Error clearing credentials: {db_err}")
+                    print(f"Sync Engine: Error clearing access_token on 401: {db_err}")
+            if page == 1:
+                return None
             break
             
     try:
@@ -1720,7 +1743,7 @@ def _sync_single_athlete_all_events_unlocked(db: Session, athlete):
     
     if not registered_events:
         print(f"Sync Single Athlete: {athlete.full_name} is not registered in any events.")
-        return
+        return {"status": "skipped", "new_activities": 0, "error": None}
         
     configs = get_config_dict(db)
     
@@ -1731,14 +1754,24 @@ def _sync_single_athlete_all_events_unlocked(db: Session, athlete):
     u_token = refresh_user_strava_token(db, athlete, configs)
     if not u_token:
         print(f"Sync Single Athlete: Cannot refresh token for {athlete.full_name}")
-        return
+        return {
+            "status": "error",
+            "new_activities": 0,
+            "error": "Không thể làm mới Access Token Strava cá nhân.",
+        }
+
+    total_new = 0
+    sync_errors = []
         
     for event in registered_events:
         event_id = event.id
         start_date = event.start_date or None
         
         # Gọi API từ đúng ngày bắt đầu của từng giải, không dùng mốc ngày hard-code.
-        ath_acts = sync_athlete_activities_api(db, athlete, u_token, start_date)
+        err_box = {}
+        ath_acts = sync_athlete_activities_api(db, athlete, u_token, start_date, error_out=err_box)
+        if err_box.get("error"):
+            sync_errors.append(f"{event.title}: {err_box['error']}")
         if ath_acts is None:
             print(f"Sync Single Athlete: API returned None for {athlete.full_name} in event '{event.title}'. Keeping existing data.")
             continue
@@ -1876,6 +1909,7 @@ def _sync_single_athlete_all_events_unlocked(db: Session, athlete):
             
         try:
             db.commit()
+            total_new += new_count
             print(f"Sync Single Athlete: Saved {new_count} new activities for {athlete.full_name} in event '{event.title}'.")
         except Exception as e:
             db.rollback()
@@ -1939,4 +1973,10 @@ def _sync_single_athlete_all_events_unlocked(db: Session, athlete):
                 print(f"Sync Single Athlete: Error clearing old Club acts: {clean_err}")
         else:
             print(f"Sync Single Athlete: API returned 0 activities for {athlete.full_name} in event '{event.title}'. Keeping existing Club data to prevent data loss.")
+
+    return {
+        "status": "error" if (sync_errors and total_new == 0) else "success",
+        "new_activities": total_new,
+        "error": "; ".join(sync_errors) if sync_errors else None,
+    }
 
