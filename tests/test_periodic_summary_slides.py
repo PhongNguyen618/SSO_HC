@@ -720,6 +720,102 @@ class PeriodicSummarySlidesTests(unittest.TestCase):
         finally:
             main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
 
+    def test_delete_archived_event_preserves_shared_competition_banner(self):
+        upload_dir = os.path.join(self.tmpdir.name, "static", "uploads")
+        os.makedirs(upload_dir, exist_ok=True)
+        shared_path = os.path.join(upload_dir, "shared_banner.png")
+        private_gal_path = os.path.join(upload_dir, "only_archived.png")
+        with open(shared_path, "wb") as f:
+            f.write(b"shared-image-bytes")
+        with open(private_gal_path, "wb") as f:
+            f.write(b"private-gallery-bytes")
+
+        comp = CompetitionEvent(
+            title="Giải Nguồn Dùng Banner Chung",
+            strava_club_id="1534169",
+            start_date="2026-01-01",
+            end_date="2026-12-31",
+            is_active=True,
+            banner_image="/static/uploads/shared_banner.png",
+        )
+        self.db.add(comp)
+        self.db.commit()
+        self.db.refresh(comp)
+
+        arch = ArchivedEvent(
+            title="Sự kiện test xóa",
+            banner_image="/static/uploads/shared_banner.png",
+            gallery_images="/static/uploads/only_archived.png",
+            summary_text="Test xóa an toàn",
+            source_event_id=comp.id,
+        )
+        self.db.add(arch)
+        self.db.commit()
+        self.db.refresh(arch)
+
+        main_mod.app.dependency_overrides[main_mod.get_db] = self._override_get_db
+        old_cwd = os.getcwd()
+        try:
+            os.chdir(self.tmpdir.name)
+            client = TestClient(main_mod.app)
+            token = auth_mod.create_admin_session(self.db, "admin_test")
+            client.cookies.set(auth_mod.COOKIE_NAME, token)
+
+            res = client.post(f"/admin/events/delete/{arch.id}", follow_redirects=False)
+            self.assertEqual(res.status_code, 303)
+            self.assertTrue(os.path.exists(shared_path), "Ảnh banner dùng chung với giải nguồn không được bị xóa!")
+            self.assertFalse(os.path.exists(private_gal_path), "Ảnh gallery riêng của sự kiện đã xóa phải được dọn dẹp!")
+            self.assertIsNone(self.db.query(ArchivedEvent).filter(ArchivedEvent.id == arch.id).first())
+        finally:
+            os.chdir(old_cwd)
+            main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
+
+    def test_profile_page_clearly_distinguishes_oauth_linked_vs_unlinked(self):
+        comp = self._seed_ongoing_competition_with_q3_and_q4_data()
+        ath_unlinked = Athlete(
+            full_name="VĐV Chưa OAuth",
+            department="SSO - ĐIỀU ĐỘ",
+            gender="Nam",
+            weight=70.0,
+            strava_name="Unlinked Athlete",
+            strava_athlete_id="111222333",
+            strava_refresh_token=None,
+            is_active=True,
+        )
+        ath_linked = Athlete(
+            full_name="VĐV Đã OAuth",
+            department="SSO - ĐIỀU ĐỘ",
+            gender="Nam",
+            weight=68.0,
+            strava_name="Linked Athlete",
+            strava_athlete_id="444555666",
+            strava_refresh_token="valid_refresh_token_sample",
+            is_active=True,
+        )
+        self.db.add_all([ath_unlinked, ath_linked])
+        self.db.commit()
+        self.db.refresh(ath_unlinked)
+        self.db.refresh(ath_linked)
+        self.db.add_all([
+            CompetitionRegistration(athlete_id=ath_unlinked.id, event_id=comp.id),
+            CompetitionRegistration(athlete_id=ath_linked.id, event_id=comp.id),
+        ])
+        self.db.commit()
+
+        main_mod.app.dependency_overrides[main_mod.get_db] = self._override_get_db
+        try:
+            client = TestClient(main_mod.app)
+            r_unlinked = client.get(f"/profile/{ath_unlinked.id}")
+            self.assertEqual(r_unlinked.status_code, 200)
+            self.assertIn("Chưa liên kết • Kết nối Strava API", r_unlinked.text)
+            self.assertNotIn("Đã kết nối Strava API", r_unlinked.text)
+
+            r_linked = client.get(f"/profile/{ath_linked.id}")
+            self.assertEqual(r_linked.status_code, 200)
+            self.assertIn("Đã kết nối Strava API", r_linked.text)
+        finally:
+            main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
+
 
 if __name__ == "__main__":
     unittest.main()

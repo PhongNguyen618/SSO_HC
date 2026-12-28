@@ -139,6 +139,82 @@ class SyncScraperFailureTests(unittest.TestCase):
         finally:
             check_db.close()
 
+    def _seed_api_event(self, db, strava_cookie: str = ""):
+        comp = CompetitionEvent(
+            title="SSO's HC",
+            strava_club_id="1534169",
+            start_date="2025-06-01",
+            end_date="2030-12-31",
+            is_active=True,
+        )
+        db.add(comp)
+        db.commit()
+        db.refresh(comp)
+        return comp, {"sync_method": "api", "strava_cookie": strava_cookie}
+
+    def test_club_api_404_with_short_typo_cookie_returns_clear_diagnostic(self):
+        db = self.Session()
+        try:
+            comp, configs = self._seed_api_event(db, strava_cookie="g")
+            fake_resp = MagicMock()
+            fake_resp.status_code = 404
+            fake_resp.raise_for_status = MagicMock()
+            with (
+                patch("requests.get", return_value=fake_resp) as mock_get,
+                patch.object(sync_engine, "scrape_club_activities_web") as mock_scraper,
+            ):
+                # Khi response.raise_for_status được gọi trên 404 không có cookie hợp lệ
+                import requests as req_mod
+                http_err = req_mod.HTTPError("404 Client Error: Not Found", response=fake_resp)
+                fake_resp.raise_for_status.side_effect = http_err
+                res = sync_engine._sync_single_event(db, configs, "admin_token", comp)
+
+            mock_get.assert_called_once()
+            mock_scraper.assert_not_called()
+            self.assertEqual(res["status"], "error")
+            self.assertIn("404 Not Found", res["error"])
+            self.assertIn("1534169", res["error"])
+        finally:
+            db.close()
+
+    def test_club_api_404_with_valid_cookie_falls_back_to_scraper(self):
+        db = self.Session()
+        try:
+            valid_cookie = "a" * 32
+            comp, configs = self._seed_api_event(db, strava_cookie=valid_cookie)
+            fake_resp = MagicMock()
+            fake_resp.status_code = 404
+            with (
+                patch("requests.get", return_value=fake_resp),
+                patch.object(sync_engine, "scrape_club_activities_web", return_value=[]) as mock_scraper,
+            ):
+                res = sync_engine._sync_single_event(db, configs, "admin_token", comp)
+
+            mock_scraper.assert_called_once_with("1534169", valid_cookie)
+            self.assertEqual(res["status"], "success")
+            self.assertEqual(res["new_activities"], 0)
+        finally:
+            db.close()
+
+    def test_club_api_401_returns_reauth_message(self):
+        import requests as req_mod
+        db = self.Session()
+        try:
+            comp, configs = self._seed_api_event(db, strava_cookie="")
+            fake_resp = MagicMock()
+            fake_resp.status_code = 401
+            fake_resp.raise_for_status.side_effect = req_mod.HTTPError(
+                "401 Client Error: Unauthorized", response=fake_resp
+            )
+            with patch("requests.get", return_value=fake_resp):
+                res = sync_engine._sync_single_event(db, configs, "expired_admin_token", comp)
+
+            self.assertEqual(res["status"], "error")
+            self.assertIn("401", res["error"])
+            self.assertIn("Ủy quyền / Kết nối lại Strava", res["error"])
+        finally:
+            db.close()
+
 
 if __name__ == "__main__":
     unittest.main()

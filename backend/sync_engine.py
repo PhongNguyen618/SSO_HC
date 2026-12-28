@@ -845,13 +845,15 @@ def _sync_single_event(db, configs, access_token, event) -> dict:
     club_activities = []
     sync_method = configs.get("sync_method", "api")
     strava_cookie = configs.get("strava_cookie", "")
-    
-    use_scraper = (sync_method == "scraper") or (not access_token and strava_cookie)
-    
+    clean_cookie = (strava_cookie or "").strip()
+    has_usable_cookie = len(clean_cookie) >= 16
+
+    use_scraper = (sync_method == "scraper") or (not access_token and bool(clean_cookie))
+
     if use_scraper:
         print(f"Sync Engine: Using Scraper to sync Event '{event.title}' (Club {club_id})...")
         try:
-            club_activities = scrape_club_activities_web(club_id, strava_cookie)
+            club_activities = scrape_club_activities_web(club_id, clean_cookie)
         except Exception as e:
             if user_api_activities:
                 print(f"Sync Engine: Scraper failed ({e}) but personal API sync succeeded. Continuing with personal activities...")
@@ -869,9 +871,9 @@ def _sync_single_event(db, configs, access_token, event) -> dict:
         try:
             while True:
                 response = requests.get(url, headers=headers, params={"page": page, "per_page": per_page}, timeout=10)
-                if response.status_code == 403 and strava_cookie:
-                    print(f"Sync Engine: API returned 403 Forbidden. Automatically falling back to Scraper Engine...")
-                    club_activities = scrape_club_activities_web(club_id, strava_cookie)
+                if response.status_code in (403, 404) and has_usable_cookie:
+                    print(f"Sync Engine: API returned {response.status_code}. Automatically falling back to Scraper Engine...")
+                    club_activities = scrape_club_activities_web(club_id, clean_cookie)
                     break
                 response.raise_for_status()
                 chunk = response.json()
@@ -882,29 +884,46 @@ def _sync_single_event(db, configs, access_token, event) -> dict:
                     break
                 page += 1
         except Exception as api_err:
-            is_403 = False
-            if hasattr(api_err, "response") and api_err.response is not None:
-                is_403 = (api_err.response.status_code == 403)
-            elif "403" in str(api_err):
-                is_403 = True
-                
-            if is_403 and strava_cookie:
-                print(f"Sync Engine: API failed with 403. Fallback to Scraper Engine: {api_err}")
+            status_code = getattr(getattr(api_err, "response", None), "status_code", None)
+            err_str = str(api_err)
+            if status_code is None:
+                if "404" in err_str:
+                    status_code = 404
+                elif "403" in err_str:
+                    status_code = 403
+                elif "401" in err_str:
+                    status_code = 401
+
+            if status_code in (403, 404) and has_usable_cookie:
+                print(f"Sync Engine: API failed with {status_code}. Fallback to Scraper Engine: {api_err}")
                 try:
-                    club_activities = scrape_club_activities_web(club_id, strava_cookie)
+                    club_activities = scrape_club_activities_web(club_id, clean_cookie)
                 except Exception as scrap_ex:
                     if user_api_activities:
                         print(f"Sync Engine: Fallback scraper failed ({scrap_ex}) but personal API sync succeeded. Continuing...")
                     else:
                         result["status"] = "error"
-                        result["error"] = f"API bi chan (403) va cao du phong that bai: {str(scrap_ex)}"
+                        result["error"] = f"API bi chan ({status_code}) va cao du phong that bai: {str(scrap_ex)}"
                         return result
             else:
                 if user_api_activities:
                     print(f"Sync Engine: API failed ({api_err}) but personal API sync succeeded. Continuing...")
                 else:
                     result["status"] = "error"
-                    result["error"] = f"Loi goi API Strava: {str(api_err)}"
+                    if status_code == 404:
+                        result["error"] = (
+                            f"Strava API trả 404 Not Found cho Club {club_id}: tài khoản Strava Admin vừa ủy quyền "
+                            "có thể chưa tham gia CLB này, CLB đang ở chế độ Private, hoặc Club ID không đúng. "
+                            "Hãy cho tài khoản Admin tham gia CLB trên Strava hoặc chuyển sang Cào web với cookie "
+                            "_strava4_session hợp lệ."
+                        )
+                    elif status_code == 401:
+                        result["error"] = (
+                            "Token OAuth của Strava Admin đã hết hạn hoặc bị thu hồi (401). "
+                            "Vui lòng bấm Ủy quyền / Kết nối lại Strava trong Admin."
+                        )
+                    else:
+                        result["error"] = f"Loi goi API Strava: {err_str}"
                     return result
 
     # Gộp tất cả hoạt động từ 2 luồng

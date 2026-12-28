@@ -6873,6 +6873,45 @@ async def admin_add_event(
         db.rollback()
         return RedirectResponse(f"/admin?error=Lỗi khi thêm sự kiện: {str(e)}", status_code=303)
 
+def _is_upload_path_referenced_elsewhere(
+    db: Session,
+    web_path: Optional[str],
+    exclude_archived_id: Optional[int] = None,
+) -> bool:
+    """Return True if web_path is still referenced by another event, competition, or global config."""
+    norm = (web_path or "").strip()
+    if not norm:
+        return False
+
+    comp_hit = db.query(CompetitionEvent.id).filter(
+        (CompetitionEvent.banner_image == norm)
+        | (CompetitionEvent.rules_group_qr == norm)
+        | (CompetitionEvent.avatar_frame == norm)
+    ).first()
+    if comp_hit:
+        return True
+
+    cfg_hit = db.query(Config.key).filter(
+        Config.key.in_(("rules_banner_image", "rules_group_qr")),
+        Config.value == norm,
+    ).first()
+    if cfg_hit:
+        return True
+
+    arch_q = db.query(ArchivedEvent.id, ArchivedEvent.banner_image, ArchivedEvent.gallery_images)
+    if exclude_archived_id is not None:
+        arch_q = arch_q.filter(ArchivedEvent.id != exclude_archived_id)
+    for _, b_img, gal in arch_q.all():
+        if (b_img or "").strip() == norm:
+            return True
+        if gal:
+            for item in gal.split(","):
+                if item.strip() == norm:
+                    return True
+
+    return False
+
+
 @app.post("/admin/events/delete/{event_id}")
 def admin_delete_event(event_id: int, request: Request, db: Session = Depends(get_db)):
     admin = get_admin_session(request, db)
@@ -6885,14 +6924,19 @@ def admin_delete_event(event_id: int, request: Request, db: Session = Depends(ge
         if not event:
             return RedirectResponse("/admin?error=Không tìm thấy sự kiện", status_code=303)
             
-        # Xóa các file ảnh đại diện trên đĩa
-        if event.banner_image:
+        # Chỉ xóa file ảnh trên đĩa nếu không còn bản ghi nào khác dùng chung
+        if event.banner_image and not _is_upload_path_referenced_elsewhere(
+            db, event.banner_image, exclude_archived_id=event.id
+        ):
             safe_remove_upload(event.banner_image)
 
-        # Xóa ảnh gallery trên đĩa
         if event.gallery_images:
             for p in event.gallery_images.split(","):
-                safe_remove_upload(p)
+                cleaned = p.strip()
+                if cleaned and not _is_upload_path_referenced_elsewhere(
+                    db, cleaned, exclude_archived_id=event.id
+                ):
+                    safe_remove_upload(cleaned)
                     
         db.delete(event)
         db.commit()
