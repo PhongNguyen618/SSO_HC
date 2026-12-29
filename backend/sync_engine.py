@@ -618,6 +618,12 @@ def refresh_user_strava_token(db, athlete, configs) -> str:
                 print(f"Sync Engine: Error clearing credentials: {db_err}")
     return None
 
+def _is_strava_app_inactive(resp_text: str) -> bool:
+    """Detect Strava 403 error payload indicating the API Application status is Inactive."""
+    low = (resp_text or "").lower()
+    return "application" in low and "inactive" in low
+
+
 def sync_athlete_activities_api(db, athlete, access_token, start_date_str: str = None, error_out: dict = None) -> list:
     """
     Gọi API Strava cá nhân lấy các hoạt động mới nhất của VĐV.
@@ -702,7 +708,12 @@ def sync_athlete_activities_api(db, athlete, access_token, start_date_str: str =
                     resp_body = str(resp.text or "").strip().replace("\n", " ")[:200]
                 except Exception:
                     resp_body = ""
-            if status_code is not None:
+            if status_code == 403 and _is_strava_app_inactive(resp_body):
+                err_detail = (
+                    "Ứng dụng Strava API đang bị Strava đặt trạng thái Inactive (403 Forbidden: Application Status Inactive). "
+                    "Vui lòng kiểm tra strava.com/settings/api hoặc chuyển sang đồng bộ Cào web bằng cookie _strava4_session."
+                )
+            elif status_code is not None:
                 err_detail = f"Strava API trả lỗi {status_code}" + (f": {resp_body}" if resp_body else f" ({e})")
             else:
                 err_detail = f"Lỗi gọi Strava API cá nhân: {e}"
@@ -894,7 +905,7 @@ def _sync_single_event(db, configs, access_token, event) -> dict:
         try:
             while True:
                 response = requests.get(url, headers=headers, params={"page": page, "per_page": per_page}, timeout=10)
-                if response.status_code in (403, 404) and has_usable_cookie:
+                if response.status_code in (401, 403, 404, 429) and has_usable_cookie:
                     print(f"Sync Engine: API returned {response.status_code}. Automatically falling back to Scraper Engine...")
                     club_activities = scrape_club_activities_web(club_id, clean_cookie)
                     break
@@ -907,7 +918,14 @@ def _sync_single_event(db, configs, access_token, event) -> dict:
                     break
                 page += 1
         except Exception as api_err:
-            status_code = getattr(getattr(api_err, "response", None), "status_code", None)
+            resp_obj = getattr(api_err, "response", None)
+            status_code = getattr(resp_obj, "status_code", None)
+            resp_body = ""
+            if resp_obj is not None:
+                try:
+                    resp_body = str(resp_obj.text or "").strip().replace("\n", " ")[:200]
+                except Exception:
+                    resp_body = ""
             err_str = str(api_err)
             if status_code is None:
                 if "404" in err_str:
@@ -916,8 +934,10 @@ def _sync_single_event(db, configs, access_token, event) -> dict:
                     status_code = 403
                 elif "401" in err_str:
                     status_code = 401
+                elif "429" in err_str:
+                    status_code = 429
 
-            if status_code in (403, 404) and has_usable_cookie:
+            if status_code in (401, 403, 404, 429) and has_usable_cookie:
                 print(f"Sync Engine: API failed with {status_code}. Fallback to Scraper Engine: {api_err}")
                 try:
                     club_activities = scrape_club_activities_web(club_id, clean_cookie)
@@ -933,7 +953,12 @@ def _sync_single_event(db, configs, access_token, event) -> dict:
                     print(f"Sync Engine: API failed ({api_err}) but personal API sync succeeded. Continuing...")
                 else:
                     result["status"] = "error"
-                    if status_code == 404:
+                    if status_code == 403 and _is_strava_app_inactive(resp_body):
+                        result["error"] = (
+                            "Ứng dụng Strava API đang bị Strava đặt trạng thái Inactive (403 Forbidden: Application Status Inactive). "
+                            "Vui lòng kiểm tra strava.com/settings/api hoặc dán cookie _strava4_session đầy đủ (32 ký tự) để tự động chuyển sang Cào web."
+                        )
+                    elif status_code == 404:
                         result["error"] = (
                             f"Strava API trả 404 Not Found cho Club {club_id}: tài khoản Strava Admin vừa ủy quyền "
                             "có thể chưa tham gia CLB này, CLB đang ở chế độ Private, hoặc Club ID không đúng. "
@@ -1733,12 +1758,13 @@ def _sync_single_athlete_all_events_unlocked(db: Session, athlete):
     import json
     import os
     
-    # 1. Tìm tất cả các giải đấu mà VĐV này đã đăng ký
+    # 1. Tìm tất cả các giải đấu đang hoạt động mà VĐV này đã đăng ký (bỏ qua giải đã đóng)
     registered_events = db.query(CompetitionEvent).join(
         CompetitionRegistration,
         CompetitionEvent.id == CompetitionRegistration.event_id
     ).filter(
-        CompetitionRegistration.athlete_id == athlete.id
+        CompetitionRegistration.athlete_id == athlete.id,
+        CompetitionEvent.is_active == True,
     ).all()
     
     if not registered_events:

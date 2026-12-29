@@ -410,9 +410,117 @@ class SyncScraperFailureTests(unittest.TestCase):
             self.assertNotIn("**Nguyễn Thanh Phong**", prof_res.text)
             self.assertIn("Đã kết nối Strava API", prof_res.text)
             self.assertNotIn("Chưa liên kết • Kết nối Strava API", prof_res.text)
+            self.assertIn("Chưa đồng bộ được hoạt động tức thì", prof_res.text)
             self.assertIn("403", prof_res.text)
         finally:
             main_mod.app.dependency_overrides.pop(main_mod.get_db, None)
+
+    def test_club_api_403_inactive_without_cookie_explains_clearly(self):
+        import requests as req_mod
+        db = self.Session()
+        try:
+            comp, configs = self._seed_api_event(db, strava_cookie="g")
+            fake_resp = MagicMock()
+            fake_resp.status_code = 403
+            fake_resp.text = '{"message":"Forbidden","errors":[{"resource":"Application","field":"Status","code":"Inactive"}]}'
+            fake_resp.raise_for_status.side_effect = req_mod.HTTPError(
+                "403 Client Error: Forbidden", response=fake_resp
+            )
+            with (
+                patch("requests.get", return_value=fake_resp),
+                patch.object(sync_engine, "scrape_club_activities_web") as mock_scraper,
+            ):
+                res = sync_engine._sync_single_event(db, configs, "admin_token", comp)
+
+            mock_scraper.assert_not_called()
+            self.assertEqual(res["status"], "error")
+            self.assertIn("Inactive", res["error"])
+            self.assertIn("_strava4_session", res["error"])
+        finally:
+            db.close()
+
+    def test_club_api_401_and_429_with_valid_cookie_fallback_to_scraper(self):
+        db = self.Session()
+        try:
+            valid_cookie = "b" * 32
+            comp, configs = self._seed_api_event(db, strava_cookie=valid_cookie)
+            for code in (401, 429):
+                fake_resp = MagicMock()
+                fake_resp.status_code = code
+                with (
+                    patch("requests.get", return_value=fake_resp),
+                    patch.object(sync_engine, "scrape_club_activities_web", return_value=[]) as mock_scraper,
+                ):
+                    res = sync_engine._sync_single_event(db, configs, "admin_token", comp)
+                mock_scraper.assert_called_once_with("1534169", valid_cookie)
+                self.assertEqual(res["status"], "success")
+        finally:
+            db.close()
+
+    def test_sync_single_athlete_skips_inactive_closed_events(self):
+        import time
+        import requests as req_mod
+        from backend.database import Athlete, CompetitionRegistration
+
+        db = self.Session()
+        try:
+            ev_active = CompetitionEvent(
+                title="SSO's HC",
+                strava_club_id="1534169",
+                start_date="2025-06-01",
+                end_date="2030-12-31",
+                is_active=True,
+            )
+            ev_closed = CompetitionEvent(
+                title="SSO50 – Chung Một Hành Trình",
+                strava_club_id="2200313",
+                start_date="2026-06-16",
+                end_date="2026-08-04",
+                is_active=False,
+            )
+            ath = Athlete(
+                full_name="Nguyễn Thanh Phong",
+                department="SSO - PHƯƠNG THỨC",
+                gender="Nam",
+                weight=70.0,
+                strava_name="Phong Nguyen Thanh",
+                strava_athlete_id="168881277",
+                strava_access_token="valid_access",
+                strava_refresh_token="valid_refresh",
+                strava_expires_at=str(int(time.time()) + 3600),
+                is_active=True,
+            )
+            db.add_all([ev_active, ev_closed, ath])
+            db.commit()
+            db.refresh(ev_active)
+            db.refresh(ev_closed)
+            db.refresh(ath)
+            db.add_all([
+                CompetitionRegistration(athlete_id=ath.id, event_id=ev_active.id),
+                CompetitionRegistration(athlete_id=ath.id, event_id=ev_closed.id),
+            ])
+            db.commit()
+
+            fake_resp = MagicMock()
+            fake_resp.status_code = 403
+            fake_resp.text = '{"message":"Forbidden","errors":[{"resource":"Application","field":"Status","code":"Inactive"}]}'
+            fake_resp.raise_for_status.side_effect = req_mod.HTTPError(
+                "403 Client Error: Forbidden", response=fake_resp
+            )
+
+            with (
+                patch.object(sync_engine, "backup_db_file"),
+                patch("requests.get", return_value=fake_resp) as mock_get,
+            ):
+                res = sync_engine._sync_single_athlete_all_events_unlocked(db, ath)
+
+            self.assertEqual(mock_get.call_count, 1)
+            self.assertEqual(res["status"], "error")
+            self.assertIn("SSO's HC", res["error"])
+            self.assertNotIn("SSO50", res["error"])
+            self.assertIn("Inactive", res["error"])
+        finally:
+            db.close()
 
 
 if __name__ == "__main__":
