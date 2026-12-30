@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ event.title }} • Trình Chiếu Tổng Kết</title>
   <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+  <link rel="stylesheet" href="/static/css/nsmo-slide-shell.css">
+  <script src="/static/js/nsmo-slide-shell.js"></script>
   <style>
     @font-face {
       font-family: 'Be Vietnam Pro';
@@ -783,6 +785,7 @@
       <span class="pill">🏆 BÁO CÁO TỔNG KẾT TRÌNH CHIẾU</span>
       <button id="btnSlideTheme" type="button" class="btn" onclick="toggleSlideTheme()">🌙 Giao diện Tối</button>
       <button type="button" class="btn" onclick="toggleFullscreen()" title="Toàn màn hình (phím F)">⛶ Toàn màn hình</button>
+      <button id="btnComposeStudio" type="button" class="btn" onclick="composeOnSlideStudio()" title="Tạo bộ slide chỉnh sửa &amp; xuất HTML/PDF trên Slide Studio">🎞️ Slide Studio</button>
       <a href="/event/{{ event.id }}" class="btn btn-primary-nav" title="Xem chi tiết (phím D)">📄 Chi tiết</a>
       <a href="/" class="btn">🏠 Trang chủ</a>
     </div>
@@ -818,6 +821,7 @@
     const SLIDE_DATA = {{ slide_data | tojson }};
 
     function escapeHtml(val) {
+      if (window.NsmoSlideShell) return window.NsmoSlideShell.escapeHtml(val);
       return String(val ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -851,6 +855,12 @@
     }
 
     function applySlideTheme() {
+      if (window.NsmoSlideShell) {
+        return window.NsmoSlideShell.applyTheme("sso_hc_slide_theme", "btnSlideTheme", {
+          darkLabel: "☀️ Slide Sáng",
+          lightLabel: "🌙 Giao diện Tối",
+        });
+      }
       const mode = localStorage.getItem("sso_hc_slide_theme") || "light";
       const isDark = mode === "dark";
       document.body.classList.toggle("theme-dark", isDark);
@@ -859,16 +869,45 @@
     }
 
     function toggleSlideTheme() {
+      if (window.NsmoSlideShell) {
+        return window.NsmoSlideShell.toggleTheme("sso_hc_slide_theme", "btnSlideTheme", {
+          darkLabel: "☀️ Slide Sáng",
+          lightLabel: "🌙 Giao diện Tối",
+        });
+      }
       const nextMode = document.body.classList.contains("theme-dark") ? "light" : "dark";
       localStorage.setItem("sso_hc_slide_theme", nextMode);
       applySlideTheme();
     }
 
     function toggleFullscreen() {
+      if (window.NsmoSlideShell) return window.NsmoSlideShell.toggleFullscreen();
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen().catch(() => {});
       } else {
         document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    async function composeOnSlideStudio() {
+      const btn = document.getElementById("btnComposeStudio");
+      const orig = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ Đang tạo..."; }
+      try {
+        const res = await fetch(`/api/event/${Number(EVENT_META.id)}/slides/compose-studio`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.studio_url) {
+          alert(`[${data.code || res.status}] ${data.message || "Không xuất được sang Slide Studio."}`);
+          return;
+        }
+        window.open(data.studio_url, "_blank", "noopener");
+      } catch (err) {
+        alert("Không kết nối được máy chủ SSO_HC để xuất Slide Studio.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig || "🎞️ Slide Studio"; }
       }
     }
 
@@ -1542,6 +1581,10 @@
     function getSlides() { return Array.from(document.querySelectorAll(".guide-slide")); }
 
     function fitSlide(slide) {
+      const maxScale = slide && slide.classList.contains("guide-thanks-slide") ? 1.0 : 1.35;
+      if (window.NsmoSlideShell) {
+        return window.NsmoSlideShell.fitSlide(slide, ".slide-fit", 0.36, maxScale);
+      }
       const inner = slide && slide.querySelector(".slide-fit");
       if (!inner) return;
       inner.style.transform = "none";
@@ -1549,7 +1592,6 @@
       inner.style.marginLeft = "";
       const avail = slide.clientHeight;
       if (avail <= 0) return;
-      const maxScale = slide.classList.contains("guide-thanks-slide") ? 1.0 : 1.35;
       let s = 1;
       for (let i = 0; i < 4; i++) {
         inner.style.width = `${100 / s}%`;

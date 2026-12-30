@@ -1,0 +1,46 @@
+/* NSMO Slide Presentation Shell v1.0 (offline-first, zero external URLs)
+   Canonical source: SSO-Platform-Gateway/platform/design/nsmo-slide-shell.css
+   Shared by BallotVision (live.html, live_guide.html) and SSO_HC (event_slides.html). */
+
+:root {
+  --nsmo-shell-blue: #004EA2;
+  --nsmo-shell-blue-legacy: #0848A8;
+  --nsmo-shell-navy: #00224D;
+  --nsmo-shell-red: #E51A24;
+  --nsmo-shell-success: #10B981;
+  --nsmo-shell-warning: #F59E0B;
+}
+
+.nsmo-shell-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.nsmo-shell-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.btn-nav:focus-visible,
+.slide-dot:focus-visible,
+.thanks-cta:focus-visible,
+[data-nsmo-shell-focus]:focus-visible {
+  outline: 2px solid var(--nsmo-shell-blue);
+  outline-offset: 2px;
+}
+
+@media print {
+  .nsmo-shell-no-print {
+    display: none !important;
+  }
+  [data-nsmo-slide] {
+    page-break-after: always;
+    break-after: page;
+  }
+}

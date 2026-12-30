@@ -16,6 +16,10 @@ services:
     # Docker cần đường dẫn tuyệt đối trong container tương ứng volume mount bên dưới
     environment:
       - DATABASE_URL=sqlite:////app/data/SSO_HC.db
+      - IMAGE_TO_TEXT_URL=${IMAGE_TO_TEXT_DOCKER_URL:-http://host.docker.internal:8111}
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     volumes:
       # Mount thư mục chứa DB để giữ các file journal/wal không bị mất khi rebuild

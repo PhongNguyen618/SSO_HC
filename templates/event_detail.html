@@ -7,9 +7,14 @@
         <a href="/" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; padding: 0.5rem 1rem; border-color: rgba(255,255,255,0.15); color: var(--text-main); font-weight: 500;">
             <i class="fa-solid fa-arrow-left"></i> Quay lại Trang chủ
         </a>
-        <a href="/event/{{ event.id }}/slides" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; padding: 0.55rem 1.15rem; background: linear-gradient(135deg, #0848A8, #0E63D6); border: none; color: #fff; font-weight: 700; box-shadow: 0 4px 14px rgba(14, 99, 214, 0.35);">
-            <i class="fa-solid fa-display"></i> Trình Chiếu Slide Toàn Màn Hình
-        </a>
+        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+            <a href="/event/{{ event.id }}/slides" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; padding: 0.55rem 1.15rem; background: linear-gradient(135deg, #0848A8, #0E63D6); border: none; color: #fff; font-weight: 700; box-shadow: 0 4px 14px rgba(14, 99, 214, 0.35);">
+                <i class="fa-solid fa-display"></i> Trình Chiếu Slide Toàn Màn Hình
+            </a>
+            <button type="button" id="btnComposeStudioDetail" class="btn btn-secondary btn-sm" onclick="composeEventSlideStudio(this)" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1rem; border-color: rgba(143, 205, 240, 0.35); color: var(--text-main); font-weight: 600;">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Xuất Slide Studio
+            </button>
+        </div>
     </div>
 
     <!-- Main Container -->
@@ -61,7 +66,10 @@
                         <a href="/event/{{ event.id }}/slides" class="btn btn-sm" style="font-size: 0.72rem; padding: 0.25rem 0.65rem; background: rgba(14, 99, 214, 0.24); border: 1px solid rgba(14, 99, 214, 0.5); color: #93c5fd; text-decoration: none; font-weight: 700; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.3rem;">
                             <i class="fa-solid fa-display"></i> Trình Chiếu Slide
                         </a>
-                        <a href="/admin/export-analytics-word?event_id={{ event.id }}" class="btn btn-sm" style="font-size: 0.72rem; padding: 0.25rem 0.6rem; background: rgba(24, 90, 189, 0.2); border: 1px solid rgba(24, 90, 189, 0.4); color: #60a5fa; text-decoration: none; font-weight: 600; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.3rem;">
+                        <button type="button" onclick="composeEventSlideStudio(this)" class="btn btn-sm" style="font-size: 0.72rem; padding: 0.25rem 0.65rem; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); color: #6ee7b7; text-decoration: none; font-weight: 700; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer;">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Slide Studio
+        </button>
+        <a href="/admin/export-analytics-word?event_id={{ event.id }}" class="btn btn-sm" style="font-size: 0.72rem; padding: 0.25rem 0.6rem; background: rgba(24, 90, 189, 0.2); border: 1px solid rgba(24, 90, 189, 0.4); color: #60a5fa; text-decoration: none; font-weight: 600; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.3rem;">
                             <i class="fa-solid fa-file-word"></i> Tải File Word (.docx)
                         </a>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAllSections(true)" style="font-size: 0.72rem; padding: 0.2rem 0.6rem; border-color: rgba(255,255,255,0.2);">
@@ -930,5 +938,32 @@
 
         renderStructuredSummaryText();
     });
+
+    async function composeEventSlideStudio(btn) {
+        const origHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Đang tạo slide...';
+        }
+        try {
+            const res = await fetch('/api/event/{{ event.id }}/slides/compose-studio', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.studio_url) {
+                alert(`[${data.code || res.status}] ${data.message || 'Không xuất được sang Slide Studio.'}`);
+                return;
+            }
+            window.open(data.studio_url, '_blank', 'noopener');
+        } catch (err) {
+            alert('Không kết nối được máy chủ SSO_HC để xuất Slide Studio.');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+    }
 </script>
 {% endblock %}

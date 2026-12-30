@@ -24,5 +24,16 @@
     "integration_doc": "PLATFORM_INTEGRATION.md"
   },
   "provides": [],
-  "consumes": []
+  "consumes": [
+    {
+      "app": "image-to-text",
+      "capability": "slide-compose.v1",
+      "required": false,
+      "purpose": "Optional HTML5 Slide Studio deck export via single-owner image_to_text.",
+      "base_url_env": "IMAGE_TO_TEXT_URL",
+      "public_url_env": "IMAGE_TO_TEXT_PUBLIC_URL",
+      "token_env": "IMAGE_TO_TEXT_SERVICE_TOKEN",
+      "target_token_env": "IMAGE_TO_TEXT_SERVICE_TOKEN"
+    }
+  ]
 }

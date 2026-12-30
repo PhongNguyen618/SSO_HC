@@ -2406,6 +2406,48 @@ def api_event_slides_data(event_id: int, db: Session = Depends(get_db)):
         "slide_data": ctx["slide_data"],
     })
 
+
+@app.post("/api/event/{event_id}/slides/compose-studio")
+def api_event_slides_compose_studio(request: Request, event_id: int, db: Session = Depends(get_db)):
+    """Đẩy snapshot tổng kết thật của sự kiện sang Slide Studio (image_to_text slide-compose.v1)."""
+    from backend.database import ArchivedEvent
+    from backend.slide_studio_client import SlideStudioClientError, compose_event_on_slide_studio
+
+    admin_session = get_admin_session(request, db)
+    if not admin_session:
+        return JSONResponse(
+            status_code=401,
+            content={
+                "status": "error",
+                "code": "ADMIN_LOGIN_REQUIRED",
+                "message": "Cần đăng nhập Quản trị viên để xuất sang Slide Studio.",
+            },
+        )
+    event = db.query(ArchivedEvent).filter(ArchivedEvent.id == event_id).first()
+    if not event:
+        return JSONResponse(
+            status_code=404,
+            content={"status": "error", "code": "NOT_FOUND", "message": "Không tìm thấy sự kiện."},
+        )
+    ctx = _load_archived_event_slide_context(event, db=db)
+    event_meta = {
+        "id": event.id,
+        "title": event.title,
+        "banner_image": event.banner_image,
+        "video_url": event.video_url,
+    }
+    owner_user = str(
+        (admin_session.get("username") if isinstance(admin_session, dict) else admin_session) or ""
+    ).strip()
+    try:
+        receipt = compose_event_on_slide_studio(event_meta, ctx["slide_data"], owner_user=owner_user)
+    except SlideStudioClientError as exc:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"status": "error", "code": exc.code, "message": exc.message},
+        )
+    return JSONResponse(status_code=201, content={"status": "success", **receipt})
+
 # --- ADMIN PANEL ROUTES ---
 
 @app.get("/admin", response_class=HTMLResponse)
